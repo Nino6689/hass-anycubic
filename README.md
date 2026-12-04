@@ -1258,13 +1258,23 @@ Each slot carries the detail as attributes:
 | `color_hex` | `#FFEC3D` | The primary colour |
 | `colors_hex` | `['#FFEC3D']` | **Every** colour on the spool |
 | `is_multi_color` | `false` | True for gradient / dual-colour filament |
-| `sku` | `AHPEBW-102` | Anycubic product code, where the spool reports one |
+| `sku` | `AHPEBW-102` | Anycubic product code, where the spool reports one. **Always empty on a Kobra X in cloud mode** (see below) |
 | `spool_loaded` | `true` | Whether a spool is present |
-| `edit_status` | `0` | Meaning not yet confirmed — see [roadmap](#-roadmap) |
+| `edit_status` | `0` | `0` read from a tag, `1` entered by hand, `2` slot empty. A Kobra X reports `1` for tag-read spools too |
 
 > **Multi-colour spools are handled properly.** Anycubic reports the full colour list, but only
 > the first entry was ever visible before. A silk or gradient spool now shows every colour, and
 > the icon renders them as bands.
+
+> **Kobra X: no SKU through the cloud.** The Kobra X reads spool tags in the printer, not in the
+> ACE, and on firmware 2.0.2.8 it reports every loaded slot to the cloud as `edit_status: 1` with
+> an empty SKU. An original Anycubic tag arrives the same way as a self-written one
+> ([#50](https://github.com/Nino6689/hass-anycubic/issues/50)). Material and colour come through,
+> but the SKU appears nowhere else in the cloud data, so `sku` stays empty and there is nothing
+> for the integration to read. The printer's own screen marks those slots as edited too. Without
+> a SKU, two reels of the same material and colour look like one spool to
+> [Filament remaining](#filament-remaining-estimated). It is not yet known whether LAN mode
+> reports the SKU. The Kobra S1, S1 Max, Kobra 3 V2 and Kobra 4 send it as normal.
 
 Press **Refresh ACE Spools** (`button.<printer>_refresh_ace_spools`) to re-request slot data from
 the unit — the equivalent of the sync button in Anycubic Slicer Next.
@@ -1958,7 +1968,7 @@ see [testing scope](#hardware-and-testing-scope).
 | 🔒 Resin printers ([#10](https://github.com/WaresWichall/hass-anycubic_cloud/issues/10)) | Photon support is minimal; needs a resin machine |
 | Translations ([#30](https://github.com/WaresWichall/hass-anycubic_cloud/issues/30)) | **German, French, Dutch, Simplified Chinese and Spanish**, all complete. Machine-drafted and not checked by native speakers, so corrections are very welcome, and so are other languages. See [Translating](#translating) |
 | Units for ACE dry-status sensors | They ship with no unit; needs confirming against real dryer runs first, to avoid breaking existing history |
-| ACE `edit_status` meaning | Settled across several spools: `0` = read from an RFID tag, `1` = entered by hand, `2` = slot empty. A tag written by [ReSpool](#-respool--the-app-for-writing-spool-tags) reports `0`, identically to Anycubic's own. Still exposed raw; could drive a "how much to trust this" indicator |
+| ACE `edit_status` meaning | Settled across several spools: `0` = read from an RFID tag, `1` = entered by hand, `2` = slot empty. A tag written by [ReSpool](#-respool--the-app-for-writing-spool-tags) reports `0`, identically to Anycubic's own. Exception: the Kobra X reports tag-read slots as `1` with no SKU ([#50](https://github.com/Nino6689/hass-anycubic/issues/50)). Still exposed raw; could drive a "how much to trust this" indicator |
 | ~~`aiSettings` message type~~ | **Done, and now writable.** Order `1243` sets it, so AI failure detection is a switch rather than a read-only sensor. The other fields — sensitivity, notice type, count — are preserved exactly as the printer already has them |
 | Chamber temperature | Confirmed again over the local connection: a Kobra S1 omits the fields entirely rather than sending zero, so it genuinely has no chamber sensor. Parsed and kept when a printer does send it; still no entity until a machine is found that populates it |
 | SAN-less broker certificate | Works today via OpenSSL's CN fallback; will need attention if that's removed |
