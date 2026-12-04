@@ -42,6 +42,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     ACE_SLOT_COUNT,
+    ACE_TOTAL_SLOTS,
     ATTR_DRYING_DURATION,
     ATTR_DRYING_TEMPERATURE,
     PrinterEntityType,
@@ -91,6 +92,27 @@ PRIMARY_MULTI_COLOR_BOX_NUMBER_TYPES: list[AnycubicNumberEntityDescription] = li
     for slot_num in range(1, ACE_SLOT_COUNT + 1)
 ])
 
+# The second unit's reels are slots 5-8 (#51).
+SECONDARY_MULTI_COLOR_BOX_NUMBER_TYPES: list[AnycubicNumberEntityDescription] = list([
+    AnycubicNumberEntityDescription(
+        key=f"ace_slot_{slot_num}_spool_weight",
+        translation_key=f"ace_slot_{slot_num}_spool_weight",
+        printer_entity_type=PrinterEntityType.ACE_SECONDARY,
+        slot_index=slot_num - 1,
+        native_unit_of_measurement=UnitOfMass.GRAMS,
+        device_class=NumberDeviceClass.WEIGHT,
+        native_min_value=0,
+        native_max_value=10000,
+        # 1 g, not a coarse step: people weigh a part-used spool on kitchen
+        # scales and get numbers like 334, which a 50 g step silently rejects.
+        native_step=1,
+        mode=NumberMode.BOX,
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+    )
+    for slot_num in range(ACE_SLOT_COUNT + 1, ACE_TOTAL_SLOTS + 1)
+])
+
 # What the reel cost, per kilogram. Priced per kilo rather than per spool so
 # the figure survives a part-used reel: you paid the same per kilo whether the
 # spool is full or half gone.
@@ -108,6 +130,22 @@ PRIMARY_MULTI_COLOR_BOX_PRICE_TYPES: list[AnycubicNumberEntityDescription] = lis
         entity_registry_enabled_default=False,
     )
     for slot_num in range(1, ACE_SLOT_COUNT + 1)
+])
+
+SECONDARY_MULTI_COLOR_BOX_PRICE_TYPES: list[AnycubicNumberEntityDescription] = list([
+    AnycubicNumberEntityDescription(
+        key=f"ace_slot_{slot_num}_spool_price",
+        translation_key=f"ace_slot_{slot_num}_spool_price",
+        printer_entity_type=PrinterEntityType.ACE_SECONDARY,
+        slot_index=slot_num - 1,
+        native_min_value=0,
+        native_max_value=1000,
+        native_step=0.01,
+        mode=NumberMode.BOX,
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+    )
+    for slot_num in range(ACE_SLOT_COUNT + 1, ACE_TOTAL_SLOTS + 1)
 ])
 
 
@@ -223,6 +261,8 @@ async def async_setup_entry(
         available_descriptors=list(
             PRIMARY_MULTI_COLOR_BOX_NUMBER_TYPES
             + PRIMARY_MULTI_COLOR_BOX_PRICE_TYPES
+            + SECONDARY_MULTI_COLOR_BOX_NUMBER_TYPES
+            + SECONDARY_MULTI_COLOR_BOX_PRICE_TYPES
             + PRINT_CONTROL_NUMBER_TYPES
             + DRYING_NUMBER_TYPES
         ),

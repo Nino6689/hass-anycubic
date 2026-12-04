@@ -263,8 +263,32 @@
       "ace_slot_4_feed": {
         "name": "Cargar filamento ranura 4 del ACE"
       },
+      "ace_slot_5_feed": {
+        "name": "Cargar filamento ranura 5 del ACE"
+      },
+      "ace_slot_6_feed": {
+        "name": "Cargar filamento ranura 6 del ACE"
+      },
+      "ace_slot_7_feed": {
+        "name": "Cargar filamento ranura 7 del ACE"
+      },
+      "ace_slot_8_feed": {
+        "name": "Cargar filamento ranura 8 del ACE"
+      },
       "ace_slot_4_reset_spool": {
         "name": "Restablecer bobina ranura 4 del ACE"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "Restablecer bobina ranura 5 del ACE"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "Restablecer bobina ranura 6 del ACE"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "Restablecer bobina ranura 7 del ACE"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "Restablecer bobina ranura 8 del ACE"
       },
       "axis_home_all": {
         "name": "Llevar todos los ejes a origen"
@@ -417,14 +441,62 @@
       "ace_slot_4": {
         "name": "Ranura 4 del ACE"
       },
+      "ace_slot_5": {
+        "name": "Ranura 5 del ACE"
+      },
+      "ace_slot_6": {
+        "name": "Ranura 6 del ACE"
+      },
+      "ace_slot_7": {
+        "name": "Ranura 7 del ACE"
+      },
+      "ace_slot_8": {
+        "name": "Ranura 8 del ACE"
+      },
       "ace_slot_4_filament_remaining": {
         "name": "Filamento restante ranura 4 del ACE"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "Filamento restante ranura 5 del ACE"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "Filamento restante ranura 6 del ACE"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "Filamento restante ranura 7 del ACE"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "Filamento restante ranura 8 del ACE"
       },
       "ace_slot_4_filament_remaining_percent": {
         "name": "Porcentaje de filamento restante ranura 4 del ACE"
       },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "Porcentaje de filamento restante ranura 5 del ACE"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "Porcentaje de filamento restante ranura 6 del ACE"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "Porcentaje de filamento restante ranura 7 del ACE"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "Porcentaje de filamento restante ranura 8 del ACE"
+      },
       "ace_slot_4_filament_used": {
         "name": "Filamento usado ranura 4 del ACE"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "Filamento usado ranura 5 del ACE"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "Filamento usado ranura 6 del ACE"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "Filamento usado ranura 7 del ACE"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "Filamento usado ranura 8 del ACE"
       },
       "ace_spools": {
         "name": "Bobinas del ACE"
@@ -689,8 +761,32 @@
       "ace_slot_4_spool_price": {
         "name": "Precio por kg de la bobina ranura 4 del ACE"
       },
+      "ace_slot_5_spool_price": {
+        "name": "Precio por kg de la bobina ranura 5 del ACE"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "Precio por kg de la bobina ranura 6 del ACE"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "Precio por kg de la bobina ranura 7 del ACE"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "Precio por kg de la bobina ranura 8 del ACE"
+      },
       "ace_slot_4_spool_weight": {
         "name": "Peso de la bobina ranura 4 del ACE"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "Peso de la bobina ranura 5 del ACE"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "Peso de la bobina ranura 6 del ACE"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "Peso de la bobina ranura 7 del ACE"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "Peso de la bobina ranura 8 del ACE"
       },
       "drying_set_duration": {
         "name": "Duración del secado"

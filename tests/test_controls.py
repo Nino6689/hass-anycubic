@@ -546,7 +546,8 @@ class TestFeedAndRetract:
         with patch.object(type(printer), "multi_color_box_feed_filament", called):
             await hass.services.async_call("button", "press", {"entity_id": entity_id}, blocking=True)
 
-        called.assert_awaited_once_with(slot_index=1), "slot 2 is index 1"
+        # box_id 0 is what the API made of its default -1 all along.
+        called.assert_awaited_once_with(slot_index=1, box_id=0), "slot 2 is index 1 on the first unit"
 
     async def test_retracting(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
         await setup_entry(hass, mock_entry)

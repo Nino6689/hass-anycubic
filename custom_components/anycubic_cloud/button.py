@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     ACE_SLOT_COUNT,
+    ACE_TOTAL_SLOTS,
     ENTITY_ID_DRYING_START_PRESET_,
     MAX_DRYING_PRESETS,
     PrinterEntityType,
@@ -135,6 +136,30 @@ PRIMARY_SPOOL_RESET_BUTTON_TYPES: list[AnycubicButtonEntityDescription] = list([
 ])
 
 
+SECONDARY_SPOOL_RESET_BUTTON_TYPES: list[AnycubicButtonEntityDescription] = list([
+    AnycubicButtonEntityDescription(
+        key=f"ace_slot_{slot_num}_reset_spool",
+        translation_key=f"ace_slot_{slot_num}_reset_spool",
+        printer_entity_type=PrinterEntityType.ACE_SECONDARY,
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+    )
+    for slot_num in range(ACE_SLOT_COUNT + 1, ACE_TOTAL_SLOTS + 1)
+])
+
+
+# The second unit's slots are 5-8. Its retract button already exists.
+SECONDARY_FEED_BUTTON_TYPES: list[AnycubicButtonEntityDescription] = [
+    AnycubicButtonEntityDescription(
+        key=f"ace_slot_{slot_num}_feed",
+        translation_key=f"ace_slot_{slot_num}_feed",
+        printer_entity_type=PrinterEntityType.ACE_SECONDARY,
+        entity_registry_enabled_default=False,
+    )
+    for slot_num in range(ACE_SLOT_COUNT + 1, ACE_TOTAL_SLOTS + 1)
+]
+
+
 PRIMARY_DRYING_PRESET_BUTTON_TYPES: list[AnycubicButtonEntityDescription] = list([
     AnycubicButtonEntityDescription(
         key=f"{ENTITY_ID_DRYING_START_PRESET_}{x + 1}",
@@ -251,10 +276,12 @@ async def async_setup_entry(
             + SECONDARY_DRYING_PRESET_BUTTON_TYPES
             + GLOBAL_BUTTON_TYPES
             + PRIMARY_SPOOL_RESET_BUTTON_TYPES
+            + SECONDARY_SPOOL_RESET_BUTTON_TYPES
             + BUTTON_TYPES_AXIS
             + NOZZLE_BUTTON_TYPES
             + AXIS_BUTTON_TYPES
             + PRIMARY_FEED_BUTTON_TYPES
+            + SECONDARY_FEED_BUTTON_TYPES
         ),
     )
 
@@ -313,8 +340,10 @@ class AnycubicCloudButton(AnycubicCloudEntity, ButtonEntity):
             return
 
         if key.endswith("_feed") and key.startswith("ace_slot_"):
-            slot_index = int(key.split("_")[2]) - 1
-            await self.coordinator.async_feed_filament(self._printer_id, slot_index)
+            box_id, slot_index = divmod(int(key.split("_")[2]) - 1, ACE_SLOT_COUNT)
+            await self.coordinator.async_feed_filament(
+                self._printer_id, slot_index, box_id=box_id
+            )
             return
 
         if key == "ace_retract":

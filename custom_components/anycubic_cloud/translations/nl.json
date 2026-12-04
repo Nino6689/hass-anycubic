@@ -263,8 +263,32 @@
       "ace_slot_4_feed": {
         "name": "ACE slot 4 filament aanvoeren"
       },
+      "ace_slot_5_feed": {
+        "name": "ACE slot 5 filament aanvoeren"
+      },
+      "ace_slot_6_feed": {
+        "name": "ACE slot 6 filament aanvoeren"
+      },
+      "ace_slot_7_feed": {
+        "name": "ACE slot 7 filament aanvoeren"
+      },
+      "ace_slot_8_feed": {
+        "name": "ACE slot 8 filament aanvoeren"
+      },
       "ace_slot_4_reset_spool": {
         "name": "ACE slot 4 spoel resetten"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "ACE slot 5 spoel resetten"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "ACE slot 6 spoel resetten"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "ACE slot 7 spoel resetten"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "ACE slot 8 spoel resetten"
       },
       "axis_home_all": {
         "name": "Alle assen homen"
@@ -417,14 +441,62 @@
       "ace_slot_4": {
         "name": "ACE slot 4"
       },
+      "ace_slot_5": {
+        "name": "ACE slot 5"
+      },
+      "ace_slot_6": {
+        "name": "ACE slot 6"
+      },
+      "ace_slot_7": {
+        "name": "ACE slot 7"
+      },
+      "ace_slot_8": {
+        "name": "ACE slot 8"
+      },
       "ace_slot_4_filament_remaining": {
         "name": "ACE slot 4 filament resterend"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "ACE slot 5 filament resterend"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "ACE slot 6 filament resterend"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "ACE slot 7 filament resterend"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "ACE slot 8 filament resterend"
       },
       "ace_slot_4_filament_remaining_percent": {
         "name": "ACE slot 4 filament resterend percentage"
       },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "ACE slot 5 filament resterend percentage"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "ACE slot 6 filament resterend percentage"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "ACE slot 7 filament resterend percentage"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "ACE slot 8 filament resterend percentage"
+      },
       "ace_slot_4_filament_used": {
         "name": "ACE slot 4 filament verbruikt"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "ACE slot 5 filament verbruikt"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "ACE slot 6 filament verbruikt"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "ACE slot 7 filament verbruikt"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "ACE slot 8 filament verbruikt"
       },
       "ace_spools": {
         "name": "ACE-spoelen"
@@ -689,8 +761,32 @@
       "ace_slot_4_spool_price": {
         "name": "ACE slot 4 spoelprijs per kg"
       },
+      "ace_slot_5_spool_price": {
+        "name": "ACE slot 5 spoelprijs per kg"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "ACE slot 6 spoelprijs per kg"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "ACE slot 7 spoelprijs per kg"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "ACE slot 8 spoelprijs per kg"
+      },
       "ace_slot_4_spool_weight": {
         "name": "ACE slot 4 spoelgewicht"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "ACE slot 5 spoelgewicht"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "ACE slot 6 spoelgewicht"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "ACE slot 7 spoelgewicht"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "ACE slot 8 spoelgewicht"
       },
       "drying_set_duration": {
         "name": "Droogduur"

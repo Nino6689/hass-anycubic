@@ -120,6 +120,34 @@ def slot_shares(paint_infos: list[dict[str, Any]] | None) -> dict[int, float]:
     return {index: value / total for index, value in weights.items()}
 
 
+def fed_shares(fed_mm: dict[Any, Any] | None) -> dict[int, float]:
+    """How a job's filament divided between slots, as watched while it ran.
+
+    Each rise in the printer's filament used is credited to the slot feeding
+    at the time, so this is measured rather than read off the slicer -- but
+    sampled once a refresh, so it is approximate where colours change often.
+    """
+    if not isinstance(fed_mm, dict):
+        return {}
+
+    weights: dict[int, float] = {}
+
+    for key, value in fed_mm.items():
+        try:
+            index = int(key)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 and index >= 0:
+            weights[index] = weights.get(index, 0.0) + float(value)
+
+    total = sum(weights.values())
+
+    if total <= 0:
+        return {}
+
+    return {index: value / total for index, value in weights.items()}
+
+
 def _same_colour(a: Any, b: Any) -> bool:
     if not isinstance(a, (list, tuple)) or not isinstance(b, (list, tuple)):
         return False
@@ -191,11 +219,16 @@ def attribute_job_to_slots(
     slot_materials: dict[int, str | None] | None = None,
     loaded_slot: int | None = None,
     slot_colours: dict[int, Any] | None = None,
+    fed_mm: dict[Any, Any] | None = None,
 ) -> dict[int, float]:
     """Split one job's real filament use between the slots that supplied it.
 
     Returns grams per slot index. An empty result means the job could not be
     attributed -- better to record nothing than to charge it to the wrong spool.
+
+    ``fed_mm`` is what the job was seen drawing from each slot while it ran
+    (see ``fed_shares``). It settles a multi-colour job whose colours match no
+    slot exactly.
     """
     if not supplies_usage_mm or supplies_usage_mm <= 0:
         return {}
@@ -219,6 +252,15 @@ def attribute_job_to_slots(
         mapping = map_paints_to_slots(paint_infos, slot_colours, materials)
         if mapping is not None:
             shares = {mapping[index]: share for index, share in shares.items() if index in mapping}
+        elif len(measured := fed_shares(fed_mm)) > 1:
+            # The slicer's colours are the file's, not the reels': a Kobra 4
+            # job asked for (255, 255, 0) from a reel the ACE reads as
+            # (253, 219, 39), so nothing matched. And its list runs past four
+            # on a two-unit printer (#51), so paint_index is no slot at all.
+            # What the job was seen drawing from each slot is the real split.
+            # One slot seen is not a split of a multi-colour job -- a short
+            # print between refreshes -- so that falls through as before.
+            shares = measured
 
     if not shares:
         # Nothing to go on: no breakdown, and no idea which slot was loaded.

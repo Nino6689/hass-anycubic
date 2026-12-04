@@ -831,7 +831,7 @@ All names below are prefixed with your printer, e.g. `sensor.anycubic_kobra_s1_j
 
 | Group | Entities |
 |---|---|
-| **Slots** | `ace_slot_1` – `ace_slot_4`, `ace_loaded_slot` |
+| **Slots** | `ace_slot_1` – `ace_slot_4`, `ace_loaded_slot` (a second ACE adds `ace_slot_5` – `ace_slot_8`) |
 | **Filament left** | `ace_slot_N_filament_remaining`, `ace_slot_N_filament_remaining_percent`, `ace_slot_N_filament_used`, `ace_slot_N_spool_weight`, `ace_slot_N_reset_spool` — see [Filament remaining](#filament-remaining-estimated) |
 | **Unit** | `ace_current_temperature`, `ace_box_fan_level`, `ace_spools`, `ace_run_out_refill`, `refresh_ace_spools`, `ace_firmware` update |
 | **Drying** | `drying_active`, `drying_target_temperature`, `drying_remaining_time`, `drying_total_duration`, `drying_stop` |
@@ -855,6 +855,11 @@ first unit with a `secondary` prefix: `sensor.*_secondary_ace_spools`,
 `sensor.*_secondary_ace_current_temperature`, the three secondary drying sensors,
 `button.*_secondary_drying_stop`, `switch.*_secondary_ace_run_out_refill` and
 `update.*_secondary_ace_firmware`.
+
+The second unit's reels are **slots 5–8**, on its own device: `ace_slot_5` – `ace_slot_8` and the
+same per-slot entities the first unit has (filament remaining, used, spool weight and price, feed
+and reset spool). Filament fed from the second unit comes off its own reels. Slots 1–4 keep their
+numbers.
 
 **Only on a resin printer** — exposure and lift settings in place of the FDM ones:
 `sensor.*_job_on_time`, `_job_off_time`, `_job_bottom_time`, `_job_bottom_layers`,
@@ -1303,7 +1308,10 @@ pushed through — rather than the slicer's estimate. That matters because it:
   per-slot breakdown at all.
 
 Length is converted to grams using the filament's density, and split between slots
-using the slicer's per-colour breakdown when a print used more than one.
+using the slicer's per-colour breakdown when a print used more than one. Each of the
+slicer's colours is put on the reel of that exact colour. When they don't match a reel
+exactly — the file's colours are often not the reels' — the split is what the print was
+seen drawing from each slot while it ran.
 
 Cloud-sliced jobs say which slot fed them. Jobs started at the printer don't, and the
 printer forgets which slot was feeding the moment a job ends — so the integration notes

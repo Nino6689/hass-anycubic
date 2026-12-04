@@ -263,8 +263,32 @@
       "ace_slot_4_feed": {
         "name": "ACE 槽位 4 进料"
       },
+      "ace_slot_5_feed": {
+        "name": "ACE 槽位 5 进料"
+      },
+      "ace_slot_6_feed": {
+        "name": "ACE 槽位 6 进料"
+      },
+      "ace_slot_7_feed": {
+        "name": "ACE 槽位 7 进料"
+      },
+      "ace_slot_8_feed": {
+        "name": "ACE 槽位 8 进料"
+      },
       "ace_slot_4_reset_spool": {
         "name": "重置 ACE 槽位 4 料盘"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "重置 ACE 槽位 5 料盘"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "重置 ACE 槽位 6 料盘"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "重置 ACE 槽位 7 料盘"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "重置 ACE 槽位 8 料盘"
       },
       "axis_home_all": {
         "name": "所有轴回零"
@@ -417,14 +441,62 @@
       "ace_slot_4": {
         "name": "ACE 槽位 4"
       },
+      "ace_slot_5": {
+        "name": "ACE 槽位 5"
+      },
+      "ace_slot_6": {
+        "name": "ACE 槽位 6"
+      },
+      "ace_slot_7": {
+        "name": "ACE 槽位 7"
+      },
+      "ace_slot_8": {
+        "name": "ACE 槽位 8"
+      },
       "ace_slot_4_filament_remaining": {
         "name": "ACE 槽位 4 剩余耗材"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "ACE 槽位 5 剩余耗材"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "ACE 槽位 6 剩余耗材"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "ACE 槽位 7 剩余耗材"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "ACE 槽位 8 剩余耗材"
       },
       "ace_slot_4_filament_remaining_percent": {
         "name": "ACE 槽位 4 剩余耗材百分比"
       },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "ACE 槽位 5 剩余耗材百分比"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "ACE 槽位 6 剩余耗材百分比"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "ACE 槽位 7 剩余耗材百分比"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "ACE 槽位 8 剩余耗材百分比"
+      },
       "ace_slot_4_filament_used": {
         "name": "ACE 槽位 4 已用耗材"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "ACE 槽位 5 已用耗材"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "ACE 槽位 6 已用耗材"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "ACE 槽位 7 已用耗材"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "ACE 槽位 8 已用耗材"
       },
       "ace_spools": {
         "name": "ACE 料盘"
@@ -689,8 +761,32 @@
       "ace_slot_4_spool_price": {
         "name": "ACE 槽位 4 料盘每千克价格"
       },
+      "ace_slot_5_spool_price": {
+        "name": "ACE 槽位 5 料盘每千克价格"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "ACE 槽位 6 料盘每千克价格"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "ACE 槽位 7 料盘每千克价格"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "ACE 槽位 8 料盘每千克价格"
+      },
       "ace_slot_4_spool_weight": {
         "name": "ACE 槽位 4 料盘重量"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "ACE 槽位 5 料盘重量"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "ACE 槽位 6 料盘重量"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "ACE 槽位 7 料盘重量"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "ACE 槽位 8 料盘重量"
       },
       "drying_set_duration": {
         "name": "烘干时长"

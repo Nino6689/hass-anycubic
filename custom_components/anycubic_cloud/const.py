@@ -80,6 +80,11 @@ UNIT_LAYERS = "Layers"
 
 # Slots in an ACE / ACE Pro unit.
 ACE_SLOT_COUNT = 4
+# Slots across both ACE units a printer can be reached through, numbered
+# straight on: the second unit's four are slots 5-8. One number per reel keeps
+# the stored estimate, the entities and the job charging on the same footing,
+# and the first unit's 1-4 keep the numbers they have always had (#51).
+ACE_TOTAL_SLOTS = 2 * ACE_SLOT_COUNT
 
 # ACE model ids as reported in the multiColorBox payload. 40001 is confirmed
 # on an ACE Pro; others are unknown until someone reports one.
