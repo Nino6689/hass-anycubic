@@ -28,6 +28,8 @@ from .const import (
     MOVE_HOME,
     MOVE_MINUS,
     MOVE_PLUS,
+    SECOND_ACE_SLOTS,
+    SLOTS_PER_BOX,
 )
 from .entity import (
     AnycubicEntity,
@@ -188,26 +190,32 @@ BUTTONS: tuple[AnycubicButtonDescription, ...] = (
         device=Device.ACE1,
         press_fn=control.async_ace_refresh,
     ),
+    # Slots 1-4 are the first ACE's, 5-8 the second's: Feed on slot N of
+    # 5-8 feeds box 1, slot N-5 (Beta 7, D36).
     *(
         AnycubicButtonDescription(
             key=f"ace_slot_{number}_feed",
-            kind=Kind.ACE1,
-            device=Device.ACE1,
+            kind=Kind.ACE1 if number <= SLOTS_PER_BOX else Kind.ACE2,
+            device=Device.ACE1 if number <= SLOTS_PER_BOX else Device.ACE2,
             entity_registry_enabled_default=False,
-            press_fn=partial(control.async_ace_feed, box=0, slot_index=number - 1),
+            press_fn=partial(
+                control.async_ace_feed,
+                box=(number - 1) // SLOTS_PER_BOX,
+                slot_index=(number - 1) % SLOTS_PER_BOX,
+            ),
         )
-        for number in ACE_SLOTS
+        for number in (*ACE_SLOTS, *SECOND_ACE_SLOTS)
     ),
     *(
         AnycubicButtonDescription(
             key=f"ace_slot_{number}_reset_spool",
-            kind=Kind.ACE1,
-            device=Device.ACE1,
+            kind=Kind.ACE1 if number <= SLOTS_PER_BOX else Kind.ACE2,
+            device=Device.ACE1 if number <= SLOTS_PER_BOX else Device.ACE2,
             entity_category=EntityCategory.CONFIG,
             entity_registry_enabled_default=False,
             press_fn=_reset_slot(number),
         )
-        for number in ACE_SLOTS
+        for number in (*ACE_SLOTS, *SECOND_ACE_SLOTS)
     ),
     *_ace_buttons(0),
     *_ace_buttons(1),

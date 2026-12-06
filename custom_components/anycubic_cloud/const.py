@@ -38,6 +38,11 @@ CONF_DRYING_PRESET_TEMPERATURE: Final = "drying_preset_temperature_{}"
 
 DRYING_PRESETS: Final = (1, 2, 3, 4)
 ACE_SLOTS: Final = (1, 2, 3, 4)
+# One slot numbering across units (Beta 7, D36): box b, slot s (0-based) is
+# slot index b * 4 + s; slots 5-8 (indexes 4-7) are the second ACE's.
+SLOTS_PER_BOX: Final = 4
+SECOND_ACE_SLOTS: Final = (5, 6, 7, 8)
+SLOT_INDEXES: Final = tuple(range(8))
 
 REGION_INTERNATIONAL: Final = "international"
 REGION_CHINA: Final = "china"
@@ -62,6 +67,10 @@ STORE_CAPABILITIES: Final = "anycubic_cloud.capabilities"
 # Electricity per print (Beta 6, D31): a store of its own, not in COMPAT §6.
 STORE_ENERGY: Final = "anycubic_cloud.energy"
 STORE_VERSION: Final = 1
+# The filament store's minor version: 2 once Beta 7's one-time drop of 2.x's
+# stray second-unit charges has run (D36). Home Assistant writes it back
+# after the migration, so it runs once; data is otherwise unchanged.
+STORE_FILAMENT_MINOR_VERSION: Final = 2
 # The cloud session (token store): per entry, and the un-suffixed legacy key
 # older versions wrote (COMPAT §6; PROTOCOL A §5.3 rule 2).
 STORE_TOKENS: Final = "anycubic_cloud"

@@ -94,6 +94,18 @@
       "ace_slot_4": {
         "default": "mdi:circle-slice-8"
       },
+      "ace_slot_5": {
+        "default": "mdi:circle-slice-8"
+      },
+      "ace_slot_6": {
+        "default": "mdi:circle-slice-8"
+      },
+      "ace_slot_7": {
+        "default": "mdi:circle-slice-8"
+      },
+      "ace_slot_8": {
+        "default": "mdi:circle-slice-8"
+      },
       "secondary_ace_spools": {
         "default": "mdi:printer-3d-nozzle"
       },

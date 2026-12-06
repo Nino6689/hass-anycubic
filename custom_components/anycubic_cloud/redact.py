@@ -203,8 +203,25 @@ def _redact(value: Any, ids: _Ids) -> Any:
     if isinstance(value, list | tuple):
         return [_redact(item, ids) for item in value]
     if isinstance(value, str):
+        if (document := _json_container(value)) is not None:
+            # A JSON document carried as text (a cloud job's ``slice_param``)
+            # is redacted by the same key and shape rules, and written back
+            # as compact JSON (D35, point 2).
+            return json.dumps(_redact(document, ids), separators=(",", ":"))
         return ids.value(redact_text(value))
     return ids.value(value)
+
+
+def _json_container(text: str) -> dict[str, Any] | list[Any] | None:
+    """The object or array ``text`` holds as JSON, else ``None``."""
+    stripped = text.strip()
+    if not stripped or stripped[0] not in "{[":
+        return None
+    try:
+        document = json.loads(stripped)
+    except ValueError:
+        return None
+    return document if isinstance(document, dict | list) else None
 
 
 def redact_payload(payload: bytes | str) -> str:

@@ -40,6 +40,7 @@ from .const import (
     FUNCTION_ID_MULTI_COLOR_BOX,
     FUNCTION_NAMES,
     MODEL_ID_KOBRA_X,
+    SLOTS_PER_BOX,
 )
 from .error_codes import describe_error
 from .filament import rgb_to_hex
@@ -209,10 +210,11 @@ def _rgb(color: object) -> tuple[int, ...] | None:
 def paint_slot_map(
     paints: Sequence[PaintInfo], slots: Sequence[tuple[int, AceSlot]]
 ) -> dict[int, int] | None:
-    """Which first-ACE slot holds each material of a multi-colour job (D29).
+    """Which ACE slot holds each material of a multi-colour job (D29).
 
-    ``paints`` is the job's breakdown, ``slots`` the box's ``(0-based index,
-    slot)`` pairs. A material goes to the slot whose colour equals its
+    ``paints`` is the job's breakdown, ``slots`` the units' ``(slot index
+    across units, slot)`` pairs (Beta 7, D36). A material goes to the slot
+    whose colour equals its
     ``paint_color`` exactly and whose material matches ``material_type``
     (loosely; an unnamed material on either side matches any); empty slots
     are not candidates. Between two such slots, the one at ``paint_index``
@@ -935,18 +937,25 @@ class Printer:
 
     @property
     def job_slot_map(self) -> dict[int, int] | None:
-        """``{paint_index: first-ACE slot}`` for a job of several materials,
+        """``{paint_index: slot index}`` for a job of several materials,
         by colour and material (Beta 6, D29); ``None`` when that is not a
         clean one-to-one match."""
         if len(self.job_paint_shares) < 2:
             return None
-        box = self.ace_box(0)
-        if box is None:
-            return None
+        # Every slot of the first two units, by its index across units
+        # (Beta 7, D36).
         slots = [
-            (slot.index if slot.index is not None else position, slot)
+            (
+                number * SLOTS_PER_BOX
+                + (slot.index if slot.index is not None else position),
+                slot,
+            )
+            for number in range(min(self.ace_count, 2))
+            if (box := self.ace_box(number)) is not None
             for position, slot in enumerate(box.slots)
         ]
+        if not slots:
+            return None
         return paint_slot_map(self.job_paints, slots)
 
     @property
@@ -1152,6 +1161,36 @@ class Printer:
             if slot_index == slot_number - 1:
                 return slot
         return None
+
+    def slot_at(self, index: int) -> AceSlot | None:
+        """The slot at ``index`` across units (box * 4 + slot, Beta 7, D36)."""
+        if index < 0:
+            return None
+        box, slot = divmod(index, SLOTS_PER_BOX)
+        return self.ace_slot(box, slot + 1)
+
+    @property
+    def ace_loaded_slots(self) -> tuple[int, ...]:
+        """The loaded slot, as an index across units, of each of the first
+        two units that reports one (Beta 7, D36).
+
+        One entry: that slot feeds. None: no unit says. Two: both report one
+        (a Kobra X's own feeder and the ACE behind it, D30), so which one
+        feeds is not known and nothing is guessed.
+        """
+        loaded: list[int] = []
+        for box in range(min(self.ace_count, 2)):
+            slot = self.ace_loaded_slot_index(box)
+            if slot is not None and slot >= 0:
+                loaded.append(box * SLOTS_PER_BOX + slot)
+        return tuple(loaded)
+
+    @property
+    def ace_feeding_slot(self) -> int | None:
+        """The slot index across units that feeds, when exactly one unit
+        reports a loaded slot (D36)."""
+        loaded = self.ace_loaded_slots
+        return loaded[0] if len(loaded) == 1 else None
 
     @staticmethod
     def slot_is_empty(slot: AceSlot | None) -> bool:

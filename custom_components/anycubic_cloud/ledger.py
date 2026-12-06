@@ -3,13 +3,14 @@
 The stored document keeps the 2.x shape exactly, so a ledger written by 2.x
 loads and keeps working, and one written here can be read by 2.x:
 
-    {printers: {"<printer id>": {slots: {"0".."3": {...}}, last_job_id,
+    {printers: {"<printer id>": {slots: {"0".."7": {...}}, last_job_id,
      totals: {...}, nozzle: {...}, axis_step, drying_settings?,
      feeding_slot?}},
      spools: {"<signature>": {...}},
      jobs: {"<job name>": [grams, ...]}}
 
-Only the first ACE's slots are tracked (BEHAVIOUR §3.1).
+Slots are keyed by their index across units, box * 4 + slot: "0".."3" are
+the first ACE, "4".."7" the second (Beta 7, D36).
 """
 
 from __future__ import annotations
@@ -21,14 +22,15 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers.storage import Store
 
 from .const import (
-    ACE_SLOTS,
     AXIS_STEPS,
     DEFAULT_AXIS_STEP,
     DEFAULT_SPOOL_WEIGHT_G,
     FORECAST_ANCHOR_MIN_PROGRESS,
     FORECAST_MIN_SPAN,
     JOB_HISTORY_SAMPLES,
+    SLOT_INDEXES,
     STORE_FILAMENT,
+    STORE_FILAMENT_MINOR_VERSION,
     STORE_VERSION,
 )
 from .filament import (
@@ -116,6 +118,8 @@ class _RunningJob:
     """The last loaded slot seen during the run."""
     last_fed: int | None = None
     """The slot the last rise was booked to."""
+    unknown_fed: float = 0.0
+    """Millimetres fed while two units each reported a slot (D36)."""
 
     def same_job(self, job_id: int | None) -> bool:
         """Whether a job still in progress is this one.
@@ -130,15 +134,23 @@ class _RunningJob:
         if length is not None and (self.length is None or length >= self.length):
             self.length = length
 
-    def feed(self, length: float | None, slot: int | None) -> None:
+    def feed(self, length: float | None, loaded: tuple[int, ...]) -> None:
         """Book a rise in the length to the slot loaded as it is reported.
 
         The ledger runs on every report, and the length and the loaded slot
         arrive in different reports, so a slot reported without a rise -
         the idle slot a Kobra 4 reports as it retracts at the end of a
         print - books nothing (Beta 4, D24). Without a slot now, the last
-        one seen is kept.
+        one seen is kept. While two units each report a loaded slot, which
+        one feeds is not known: that stretch is booked to no slot (D36).
         """
+        if len(loaded) > 1:
+            if length is not None and length > (self.length or 0.0):
+                self.unknown_fed += length - (self.length or 0.0)
+            self.see(length)
+            self.slot = None
+            return
+        slot = loaded[0] if loaded else None
         rise = 0.0 if length is None else length - (self.length or 0.0)
         target = slot if slot is not None else self.slot
         if rise > 0 and target is not None:
@@ -179,16 +191,68 @@ class SpoolEntry:
 
 
 def _loaded_slot(printer: Printer) -> int | None:
-    loaded = printer.ace_loaded_slot_index(0)
-    return loaded if loaded is not None and loaded >= 0 else None
+    """The slot index across units that feeds, if exactly one unit says (D36)."""
+    return printer.ace_feeding_slot
+
+
+def _is_stray(index: str, slot: object) -> bool:
+    """A slot entry 2.x up to 2.9.12 left by splitting a job by
+    ``paint_index`` past slot 4: no reel was ever tracked in it (Beta 7, D36)."""
+    if not isinstance(slot, dict) or not index.isdigit() or int(index) < 4:
+        return False
+    return (
+        not slot.get("spool_signature")
+        and "spool_price_per_kg" not in slot
+        and slot.get("spool_weight_g") == DEFAULT_SPOOL_WEIGHT_G
+    )
+
+
+def drop_stray_slots(data: Json) -> int:
+    """Drop 2.x's stray second-unit slot entries from a stored ledger (D36).
+
+    Returns how many were dropped. Every other entry is kept, including one
+    written for a real reel in the second unit.
+    """
+    dropped = 0
+    printers = data.get("printers")
+    for entry in printers.values() if isinstance(printers, dict) else ():
+        slots = entry.get("slots") if isinstance(entry, dict) else None
+        if not isinstance(slots, dict):
+            continue
+        for index in [key for key, slot in slots.items() if _is_stray(key, slot)]:
+            del slots[index]
+            dropped += 1
+    return dropped
+
+
+class _FilamentStore(Store[Json]):
+    """The ledger's store; minor version 2 marks D36's one-time clean-up."""
+
+    async def _async_migrate_func(
+        self, old_major_version: int, old_minor_version: int, old_data: Json
+    ) -> Json:
+        if old_major_version != STORE_VERSION:
+            raise NotImplementedError
+        if (
+            old_minor_version < STORE_FILAMENT_MINOR_VERSION
+            and isinstance(old_data, dict)
+            and (dropped := drop_stray_slots(old_data))
+        ):
+            _LOGGER.info(
+                "Dropped %s slot entries no reel was ever in (left by 2.x)", dropped
+            )
+        return old_data
 
 
 class FilamentLedger:
     """Load, update and save one config entry's ledger."""
 
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
-        self._store: Store[Json] = Store(
-            hass, STORE_VERSION, f"{STORE_FILAMENT}.{entry_id}"
+        self._store: Store[Json] = _FilamentStore(
+            hass,
+            STORE_VERSION,
+            f"{STORE_FILAMENT}.{entry_id}",
+            minor_version=STORE_FILAMENT_MINOR_VERSION,
         )
         self._data: Json = {"printers": {}, "spools": {}, "jobs": {}}
         # In memory only (BEHAVIOUR §3.6, G1): the job each source (LAN,
@@ -273,27 +337,28 @@ class FilamentLedger:
             self._save()
 
     @staticmethod
-    def _slot_signature(printer: Printer, slot_number: int) -> str | None:
-        slot = printer.ace_slot(0, slot_number)
+    def _slot_signature(printer: Printer, index: int) -> str | None:
+        slot = printer.slot_at(index)
         if slot is None:
             return None
         return spool_signature(slot.material, rgb_to_hex(slot.color), slot.sku)
 
     def _track_reels(self, printer: Printer) -> bool:
-        """Bank every slot's figures, then resolve changed reels (§3.3)."""
+        """Bank every slot's figures, then resolve changed reels (§3.3), in
+        both units (Beta 7, D36)."""
         pid = printer.printer_id
         reported = {
-            number: signature
-            for number in ACE_SLOTS
-            if (signature := self._slot_signature(printer, number)) is not None
+            index: signature
+            for index in SLOT_INDEXES
+            if (signature := self._slot_signature(printer, index)) is not None
         }
         if not reported:
             return False
         changed = False
         # 1. Bank first, under the signature each slot previously held, so two
         #    reels that swapped places each find their own history.
-        for number in reported:
-            stored = self._peek_slot(pid, number - 1)
+        for index in reported:
+            stored = self._peek_slot(pid, index)
             previous = stored.get("spool_signature")
             if not previous:
                 continue
@@ -311,8 +376,8 @@ class FilamentLedger:
                     reel[key] = value
                     changed = True
         # 2. Resolve slots whose reel changed.
-        for number, signature in reported.items():
-            slot = self._slot(pid, number - 1)
+        for index, signature in reported.items():
+            slot = self._slot(pid, index)
             previous = slot.get("spool_signature") or ""
             if signature == previous:
                 continue
@@ -338,7 +403,7 @@ class FilamentLedger:
         if not printer.job_in_progress:
             return False
         running = self._running.get((printer.printer_id, printer.source))
-        loaded = printer.ace_loaded_slot_index(0)
+        loaded = _loaded_slot(printer)
         if running is not None and running.last_fed is not None:
             loaded = running.last_fed
         if loaded is None or loaded < 0:
@@ -390,12 +455,16 @@ class FilamentLedger:
                 running.shares = shares
                 if (slot_map := printer.job_slot_map) is not None:
                     running.slot_map = slot_map
-            running.feed(printer.job_filament_used, _loaded_slot(printer))
+            running.feed(printer.job_filament_used, printer.ace_loaded_slots)
             running.name = printer.job_name or running.name
             return False
         running = self._running.pop(key, None)
         if running is None:
             return False
+        if running.job_id is None and job_id is not None:
+            # The number first seen on the end record names the run, before
+            # the merge and the charge look for it (D35, point 4).
+            running.job_id = job_id
         self._merge_other_source(pid, running)
         # What this run fed is forgotten with it: never the next one's (D24).
         forgot = self._printer(pid).pop("feeding_slot", None) is not None
@@ -403,22 +472,30 @@ class FilamentLedger:
         if job is not None and running.same_job(job_id):
             final = printer.job_filament_used
             if final is not None and (length is None or final > length):
+                # A rise first reported on the end record went through the
+                # slot that fed last, never one reported after it (D24, D36).
+                if running.last_fed is not None:
+                    rise = final - (length or 0.0)
+                    running.fed[running.last_fed] += rise
                 length = final
         if not length or length <= 0:
             return forgot
         # The slot that fed the run while the length rose, never one reported
         # after its last rise; the slot loaded now only for a run not seen
-        # feeding (Beta 4, D24).
+        # feeding at all - feed seen while two units each reported a slot
+        # stays unattributed (Beta 4, D24; Beta 7, D36).
         slot_index = running.fed_slot
-        if slot_index is None:
+        if slot_index is None and not running.unknown_fed:
             slot_index = _loaded_slot(printer)
         return self._charge(printer, running, length, slot_index) or forgot
 
     def _merge_other_source(self, pid: int, running: _RunningJob) -> None:
         """The same numbered job followed by the other source ends with it.
 
-        Its longest length is kept, so a run cut short by a fallback is
-        charged in full, and only once.
+        Its longest length and the slots it fed are kept, so a run cut short
+        by a fallback is charged in full, and only once; and a run without a
+        colour breakdown of its own takes the other's, with its slot mapping
+        (D29), so the job is still split by colour (D35, point 3).
         """
         if running.job_id is None:
             return
@@ -428,6 +505,10 @@ class FilamentLedger:
                 running.see(other.length)
                 for index, fed in other.fed.items():
                     running.fed[index] = max(running.fed.get(index, 0.0), fed)
+                running.unknown_fed = max(running.unknown_fed, other.unknown_fed)
+                if not running.shares and other.shares:
+                    running.shares = other.shares
+                    running.slot_map = other.slot_map
 
     def _charge(
         self,
@@ -448,11 +529,14 @@ class FilamentLedger:
             entry["last_job_id"] = job_id
         # 2-3. Several colours: each to the slot holding its colour and
         #    material when every one matches a slot of its own (Beta 6, D29);
-        #    otherwise each colour index is taken as the slot (§3.5, V2).
+        #    otherwise in proportion to what each slot was seen feeding, when
+        #    that was two or more slots (Beta 7, D36); only otherwise each
+        #    colour index is taken as the slot (§3.5, V2).
         #    One or none: all of it to the feeding slot - the slicer's index
         #    is not a slot number; without one it cannot be attributed.
         split: dict[int, float]
         slot_map = running.slot_map
+        fed = {index: mm for index, mm in running.fed.items() if mm > 0}
         if (
             shares
             and len(shares) > 1
@@ -464,6 +548,10 @@ class FilamentLedger:
                 target = slot_map[index]
                 split[target] = split.get(target, 0.0) + share
             _LOGGER.debug("Charging a multi-colour job by slot colour")
+        elif shares and len(shares) > 1 and len(fed) > 1:
+            total = sum(fed.values())
+            split = {index: mm / total for index, mm in fed.items()}
+            _LOGGER.debug("Charging a multi-colour job by what each slot fed")
         elif shares and len(shares) > 1:
             split = {index: share for index, share in shares.items() if 0 <= index < 4}
         elif slot_index is not None:
@@ -478,7 +566,7 @@ class FilamentLedger:
         job_cost_sum = 0.0
         priced = False
         for index, share in split.items():
-            slot_report = printer.ace_slot(0, index + 1)
+            slot_report = printer.slot_at(index)
             material = slot_report.material if slot_report is not None else None
             grams = grams_from_length(length * share, material)
             # 4-5. Book the grams on the slot.
@@ -526,14 +614,23 @@ class FilamentLedger:
         )
 
     def slot_remaining(self, printer: Printer, slot_number: int) -> float | None:
-        if printer.slot_is_empty(printer.ace_slot(0, slot_number)):
+        if printer.slot_is_empty(printer.slot_at(slot_number - 1)):
             return None
         return remaining_grams(*self._slot_figures(printer.printer_id, slot_number - 1))
+
+    def slot_used(self, printer: Printer, slot_number: int) -> float | None:
+        """Grams charged to the reel in slot N (1-8), 0.1 g; ``None`` for an
+        empty slot, exactly when :meth:`slot_remaining` is (Beta 7, D33)."""
+        if printer.slot_is_empty(printer.slot_at(slot_number - 1)):
+            return None
+        # The stored counter alone, so a changed spool weight never moves
+        # this total-increasing reading.
+        return round(self._slot_figures(printer.printer_id, slot_number - 1)[1], 1)
 
     def slot_remaining_percent(
         self, printer: Printer, slot_number: int
     ) -> float | None:
-        if printer.slot_is_empty(printer.ace_slot(0, slot_number)):
+        if printer.slot_is_empty(printer.slot_at(slot_number - 1)):
             return None
         return remaining_percent(
             *self._slot_figures(printer.printer_id, slot_number - 1)
@@ -696,13 +793,13 @@ class FilamentLedger:
             # The next job starts afresh, even under the same number (D15).
             self._anchors.pop(pid, None)
             return None
-        slot_index = printer.ace_loaded_slot_index(0)
-        if slot_index is None or slot_index < 0:
+        slot_index = _loaded_slot(printer)
+        if slot_index is None and not printer.ace_loaded_slots:
+            # The remembered slot only when no unit reports one: while two
+            # do, which reel feeds is not known (D36).
             slot_index = self.feeding_slot(pid)
         # Keep the anchor moving even when there is no slot to forecast for.
-        slot_report = (
-            printer.ace_slot(0, slot_index + 1) if slot_index is not None else None
-        )
+        slot_report = printer.slot_at(slot_index) if slot_index is not None else None
         material = slot_report.material if slot_report is not None else None
         extrapolated = self._extrapolate(printer, material)
         if slot_index is None:

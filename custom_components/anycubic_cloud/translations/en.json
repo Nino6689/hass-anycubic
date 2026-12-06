@@ -1283,6 +1283,9 @@
       "ace_slot_1_filament_remaining_percent": {
         "name": "ACE slot 1 filament remaining percent"
       },
+      "ace_slot_1_filament_used": {
+        "name": "ACE slot 1 filament used"
+      },
       "ace_slot_2": {
         "name": "ACE Slot 2"
       },
@@ -1291,6 +1294,9 @@
       },
       "ace_slot_2_filament_remaining_percent": {
         "name": "ACE slot 2 filament remaining percent"
+      },
+      "ace_slot_2_filament_used": {
+        "name": "ACE slot 2 filament used"
       },
       "ace_slot_3": {
         "name": "ACE Slot 3"
@@ -1301,6 +1307,9 @@
       "ace_slot_3_filament_remaining_percent": {
         "name": "ACE slot 3 filament remaining percent"
       },
+      "ace_slot_3_filament_used": {
+        "name": "ACE slot 3 filament used"
+      },
       "ace_slot_4": {
         "name": "ACE Slot 4"
       },
@@ -1309,6 +1318,57 @@
       },
       "ace_slot_4_filament_remaining_percent": {
         "name": "ACE slot 4 filament remaining percent"
+      },
+      "ace_slot_4_filament_used": {
+        "name": "ACE slot 4 filament used"
+      },
+      "ace_slot_5": {
+        "name": "ACE Slot 5"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "ACE slot 5 filament remaining"
+      },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "ACE slot 5 filament remaining percent"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "ACE slot 5 filament used"
+      },
+      "ace_slot_6": {
+        "name": "ACE Slot 6"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "ACE slot 6 filament remaining"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "ACE slot 6 filament remaining percent"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "ACE slot 6 filament used"
+      },
+      "ace_slot_7": {
+        "name": "ACE Slot 7"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "ACE slot 7 filament remaining"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "ACE slot 7 filament remaining percent"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "ACE slot 7 filament used"
+      },
+      "ace_slot_8": {
+        "name": "ACE Slot 8"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "ACE slot 8 filament remaining"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "ACE slot 8 filament remaining percent"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "ACE slot 8 filament used"
       },
       "secondary_ace_spools": {
         "name": "Secondary ACE Spools",
@@ -1507,6 +1567,18 @@
       "ace_slot_4_feed": {
         "name": "ACE slot 4 feed"
       },
+      "ace_slot_5_feed": {
+        "name": "ACE slot 5 feed"
+      },
+      "ace_slot_6_feed": {
+        "name": "ACE slot 6 feed"
+      },
+      "ace_slot_7_feed": {
+        "name": "ACE slot 7 feed"
+      },
+      "ace_slot_8_feed": {
+        "name": "ACE slot 8 feed"
+      },
       "ace_slot_1_reset_spool": {
         "name": "ACE slot 1 reset spool"
       },
@@ -1518,6 +1590,18 @@
       },
       "ace_slot_4_reset_spool": {
         "name": "ACE slot 4 reset spool"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "ACE slot 5 reset spool"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "ACE slot 6 reset spool"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "ACE slot 7 reset spool"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "ACE slot 8 reset spool"
       },
       "ace_retract": {
         "name": "ACE retract filament"
@@ -1613,6 +1697,30 @@
       },
       "ace_slot_4_spool_price": {
         "name": "ACE slot 4 spool price per kg"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "ACE slot 5 spool weight"
+      },
+      "ace_slot_5_spool_price": {
+        "name": "ACE slot 5 spool price per kg"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "ACE slot 6 spool weight"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "ACE slot 6 spool price per kg"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "ACE slot 7 spool weight"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "ACE slot 7 spool price per kg"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "ACE slot 8 spool weight"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "ACE slot 8 spool price per kg"
       },
       "drying_set_temperature": {
         "name": "Drying temperature"

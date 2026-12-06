@@ -24,7 +24,7 @@ from homeassistant.const import (
 )
 from homeassistant.util import dt as dt_util
 
-from .const import ACE_SLOTS
+from .const import ACE_SLOTS, SECOND_ACE_SLOTS, SLOTS_PER_BOX
 from .entity import (
     AnycubicEntity,
     AnycubicEntityDescription,
@@ -226,6 +226,10 @@ def _slot_remaining(number: int) -> ValueFn:
 
 def _slot_remaining_percent(number: int) -> ValueFn:
     return lambda c: c.ledger.slot_remaining_percent(c.printer, number)
+
+
+def _slot_used(number: int) -> ValueFn:
+    return lambda c: c.ledger.slot_used(c.printer, number)
 
 
 def _forecast(name: str) -> ValueFn:
@@ -670,45 +674,70 @@ def _slot_attrs(box: int, number: int) -> AttrsFn:
     return attrs
 
 
+def _slot_sensors(number: int) -> tuple[AnycubicSensorDescription, ...]:
+    """The per-slot sensors of slot ``number``: 1-4 on the first ACE, 5-8 on
+    the second (Beta 7, D36), the same family on both."""
+    box, within = divmod(number - 1, SLOTS_PER_BOX)
+    kind = Kind.ACE1 if box == 0 else Kind.ACE2
+    device = Device.ACE1 if box == 0 else Device.ACE2
+    return (
+        AnycubicSensorDescription(
+            key=f"ace_slot_{number}",
+            kind=kind,
+            device=device,
+            value_fn=_slot_value(box, within + 1),
+            attrs_fn=_slot_attrs(box, within + 1),
+        ),
+        AnycubicSensorDescription(
+            key=f"ace_slot_{number}_filament_remaining",
+            kind=kind,
+            device=device,
+            native_unit_of_measurement=UnitOfMass.GRAMS,
+            device_class=SensorDeviceClass.WEIGHT,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=0,
+            entity_registry_enabled_default=False,
+            value_fn=_slot_remaining(number),
+        ),
+        AnycubicSensorDescription(
+            key=f"ace_slot_{number}_filament_remaining_percent",
+            kind=kind,
+            device=device,
+            native_unit_of_measurement=PERCENTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=0,
+            entity_registry_enabled_default=False,
+            value_fn=_slot_remaining_percent(number),
+        ),
+        # The counter ``filament_remaining`` is worked out from, for
+        # Spoolman (Beta 7, D33): it steps only when a job is charged.
+        AnycubicSensorDescription(
+            key=f"ace_slot_{number}_filament_used",
+            kind=kind,
+            device=device,
+            native_unit_of_measurement=UnitOfMass.GRAMS,
+            device_class=SensorDeviceClass.WEIGHT,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            suggested_display_precision=1,
+            entity_registry_enabled_default=False,
+            value_fn=_slot_used(number),
+        ),
+    )
+
+
 FIRST_ACE_SENSORS: tuple[AnycubicSensorDescription, ...] = (
     *_ace_sensors(0),
-    *(
-        description
-        for number in ACE_SLOTS
-        for description in (
-            AnycubicSensorDescription(
-                key=f"ace_slot_{number}",
-                kind=Kind.ACE1,
-                device=Device.ACE1,
-                value_fn=_slot_value(0, number),
-                attrs_fn=_slot_attrs(0, number),
-            ),
-            AnycubicSensorDescription(
-                key=f"ace_slot_{number}_filament_remaining",
-                kind=Kind.ACE1,
-                device=Device.ACE1,
-                native_unit_of_measurement=UnitOfMass.GRAMS,
-                device_class=SensorDeviceClass.WEIGHT,
-                state_class=SensorStateClass.MEASUREMENT,
-                suggested_display_precision=0,
-                entity_registry_enabled_default=False,
-                value_fn=_slot_remaining(number),
-            ),
-            AnycubicSensorDescription(
-                key=f"ace_slot_{number}_filament_remaining_percent",
-                kind=Kind.ACE1,
-                device=Device.ACE1,
-                native_unit_of_measurement=PERCENTAGE,
-                state_class=SensorStateClass.MEASUREMENT,
-                suggested_display_precision=0,
-                entity_registry_enabled_default=False,
-                value_fn=_slot_remaining_percent(number),
-            ),
-        )
-    ),
+    *(description for number in ACE_SLOTS for description in _slot_sensors(number)),
 )
 
-SECOND_ACE_SENSORS = _ace_sensors(1)
+SECOND_ACE_SENSORS: tuple[AnycubicSensorDescription, ...] = (
+    *_ace_sensors(1),
+    *(
+        description
+        for number in SECOND_ACE_SLOTS
+        for description in _slot_sensors(number)
+    ),
+)
 
 
 def _file_list(source: str) -> ValueFn:

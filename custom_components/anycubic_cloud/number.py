@@ -21,7 +21,7 @@ from homeassistant.const import (
 )
 
 from . import control
-from .const import ACE_SLOTS
+from .const import ACE_SLOTS, SECOND_ACE_SLOTS, SLOTS_PER_BOX
 from .entity import (
     AnycubicEntity,
     AnycubicEntityDescription,
@@ -81,6 +81,15 @@ def _set_slot_weight(number: int) -> Callable[[AnycubicCoordinator, float], None
 
 def _set_slot_price(number: int) -> Callable[[AnycubicCoordinator, float], None]:
     return lambda c, value: c.ledger.set_slot_price(_pid(c), number, value)
+
+
+def _slot_kind(number: int) -> Kind:
+    """Slots 1-4 are the first ACE's, 5-8 the second's (Beta 7, D36)."""
+    return Kind.ACE1 if number <= SLOTS_PER_BOX else Kind.ACE2
+
+
+def _slot_device(number: int) -> Device:
+    return Device.ACE1 if number <= SLOTS_PER_BOX else Device.ACE2
 
 
 def _set_drying(name: str) -> Callable[[AnycubicCoordinator, float], None]:
@@ -146,12 +155,12 @@ NUMBERS: tuple[AnycubicNumberDescription, ...] = (
     ),
     *(
         description
-        for number in ACE_SLOTS
+        for number in (*ACE_SLOTS, *SECOND_ACE_SLOTS)
         for description in (
             AnycubicNumberDescription(
                 key=f"ace_slot_{number}_spool_weight",
-                kind=Kind.ACE1,
-                device=Device.ACE1,
+                kind=_slot_kind(number),
+                device=_slot_device(number),
                 entity_category=EntityCategory.CONFIG,
                 entity_registry_enabled_default=False,
                 native_min_value=0,
@@ -165,8 +174,8 @@ NUMBERS: tuple[AnycubicNumberDescription, ...] = (
             ),
             AnycubicNumberDescription(
                 key=f"ace_slot_{number}_spool_price",
-                kind=Kind.ACE1,
-                device=Device.ACE1,
+                kind=_slot_kind(number),
+                device=_slot_device(number),
                 entity_category=EntityCategory.CONFIG,
                 entity_registry_enabled_default=False,
                 native_min_value=0,

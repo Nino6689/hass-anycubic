@@ -437,7 +437,9 @@ def drying_defaults(coordinator: AnycubicCoordinator, box: int) -> tuple[int, in
     the ACE being dried (§3.11, B11); the temperature within the ACE's limit."""
     printer = _printer(coordinator)
     ledger = coordinator.ledger
-    feeding = ledger.feeding_slot(printer.printer_id) if box == 0 else None
+    # The stored feeding slot is an index across units (Beta 7, D36).
+    stored = ledger.feeding_slot(printer.printer_id)
+    feeding = stored if box == 0 and stored is not None and stored < 4 else None
     profile_temp, profile_minutes = drying_profile(printer.ace_material(box, feeding))
     temperature = ledger.drying_setting(printer.printer_id, "temperature")
     duration = ledger.drying_setting(printer.printer_id, "duration")
