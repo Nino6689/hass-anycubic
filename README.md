@@ -252,6 +252,7 @@ integration it already has, not a new one. Concretely:
 <!-- TESTED-PRINTERS:START -->
 | Printer | Unit | Connection | Confirmed working | Report |
 | --- | --- | --- | --- | --- |
+| Kobra S1 | ACE2 Pro | LAN mode (including KX Bridge) | Temperatures and job progress, Every ACE slot, with material and colour, Filament remaining +4 more | [#53](https://github.com/Nino6689/hass-anycubic/discussions/53) |
 | Kobra S1 | ACE Pro | Both | Temperatures and job progress, Every ACE slot, with material and colour, Filament remaining +5 more | [#16](https://github.com/Nino6689/hass-anycubic/discussions/16) |
 | Kobra S1 Max | ACE 2 Pro | Cloud | Temperatures and job progress | [#18](https://github.com/Nino6689/hass-anycubic/discussions/18) |
 | Kobra X | ACE (model 40002) | Local only, no Anycubic account | Temperatures and job progress, Every ACE slot, with material and colour, Filament remaining +2 more | [#19](https://github.com/Nino6689/hass-anycubic/discussions/19) |
