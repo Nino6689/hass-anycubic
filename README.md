@@ -620,6 +620,50 @@ it under `lldb`, and save a core dump once it has decrypted the token into memor
 
 </details>
 
+<details>
+<summary><b>A4. Linux</b> — read the token from the slicer's debug log 🐧</summary>
+
+<br>
+
+On Linux the `anycubic_cloud` section is encrypted too (A2), but no memory dump is needed: at
+start-up Slicer Next writes the sign-in request to its debug log, and the `id_token` parameter in
+it is the access token (`tokenType: access-token`, valid for 90 days). Tested with Slicer Next
+2.0.0.6 on Fedora.
+
+1. Open Slicer Next and **sign in** (Settings → Account).
+2. **Quit the slicer and start it again** — the token is only logged at start-up.
+3. Copy the newest token to the clipboard:
+
+   ```bash
+   T=$(for f in $(ls -t ~/.config/AnycubicSlicerNext/log/debug_*.log); do grep -oP 'id_token=\KeyJ[\w-]+\.[\w-]+\.[\w-]+' "$f" | tail -1; done | grep -m1 .)
+   if [ -z "$T" ]; then echo "No token found: signed in, and restarted the slicer?"; elif printf %s "$T" | wl-copy; then echo "Token copied (${#T} characters)"; else echo "Found a token, but could not copy it: is wl-copy installed?"; fi
+   ```
+
+   On X11 replace `wl-copy` with `xclip -selection clipboard`.
+
+4. Paste into Home Assistant.
+
+If the slicer's login window stays **black** (its WebKitGTK view), sign in through your normal
+browser instead — leave the slicer open, then run:
+
+```bash
+xdg-open 'https://uc.makeronline.com/login/oauth/authorize?client_id=b269a3136d26ac6488bb&response_type=code&redirect_uri=acnext://login&scope=read&state=ac_slicer_next&lang=en'
+```
+
+Sign in and allow the browser to open the `acnext://` link with Anycubic Slicer Next; the slicer is
+then signed in.
+
+No token found → the slicer is signed out or wasn't restarted after signing in. Not every start
+logs the token (a start that reuses an existing session may not), which is why the command searches
+all debug logs, newest first.
+
+A token that Home Assistant rejects although it hasn't expired → another Anycubic sign-in may
+have ended that session: sign out and in again in the slicer, restart it and copy again.
+
+> 🔐 The debug logs contain your live token in clear text — don't attach them to issues.
+
+</details>
+
 Tokens last **90 days** (verified from the token's own expiry claim) and may rotate. Home
 Assistant warns you in a Repair notice a fortnight before yours lapses, so you get a chance to
 replace it before anything breaks — just repeat the steps. Running the slicer and HA signed in at the same time works fine.
