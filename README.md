@@ -636,7 +636,7 @@ it is the access token (`tokenType: access-token`, valid for 90 days). Tested wi
 
    ```bash
    T=$(for f in $(ls -t ~/.config/AnycubicSlicerNext/log/debug_*.log); do grep -oP 'id_token=\KeyJ[\w-]+\.[\w-]+\.[\w-]+' "$f" | tail -1; done | grep -m1 .)
-   [ -n "$T" ] && printf %s "$T" | wl-copy && echo "Token copied (${#T} characters)" || echo "No token found: signed in, and restarted the slicer?"
+   if [ -z "$T" ]; then echo "No token found: signed in, and restarted the slicer?"; elif printf %s "$T" | wl-copy; then echo "Token copied (${#T} characters)"; else echo "Found a token, but could not copy it: is wl-copy installed?"; fi
    ```
 
    On X11 replace `wl-copy` with `xclip -selection clipboard`.
