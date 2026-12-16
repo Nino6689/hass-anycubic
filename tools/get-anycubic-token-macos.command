@@ -40,10 +40,23 @@ fi
 # an installer prompt instead of working.
 TOKEN="$(/usr/bin/plutil -extract anycubic_cloud.access_token raw -o - "$CONF" 2>/dev/null | /usr/bin/tr -d '\n')"
 
-if [ -z "$TOKEN" ]; then
-  popup "Your Slicer Next didn't have a readable token.
+ENCRYPTED="Your Slicer Next has encrypted its saved token, so it can't be read directly.
 
-Sign in to your Anycubic account inside the slicer at least once, quit the slicer, then run this again."
+This happens on newer slicer versions. See the integration's README section
+'If your slicer config is encrypted' for the recovery steps.
+
+(Nothing on your Mac was changed.)"
+
+if [ -z "$TOKEN" ]; then
+  # Signed in, but newer builds encrypt the names as well as the token: the
+  # account section is there, with something in it, under names we can't read.
+  if [ -n "$(/usr/bin/plutil -extract anycubic_cloud raw -o - "$CONF" 2>/dev/null)" ]; then
+    popup "$ENCRYPTED"
+    exit 1
+  fi
+  popup "Your Slicer Next didn't have a saved sign-in.
+
+Sign in to your Anycubic account inside the slicer (Settings → Account), quit the slicer, then run this again."
   exit 1
 fi
 
@@ -57,13 +70,8 @@ Your Anycubic token has been copied to your clipboard ($(printf %s "$TOKEN" | wc
 Now in Home Assistant: Settings → Devices & services → Add integration → Anycubic Cloud, and paste it (⌘V) into the token box."
     ;;
   *)
-    # Newer slicer builds encrypt the token — it won't start with eyJ.
-    popup "Your Slicer Next has encrypted its saved token, so it can't be read directly.
-
-This happens on newer slicer versions. See the integration's README section
-'If your slicer config is encrypted' for the recovery steps.
-
-(Nothing on your Mac was changed.)"
+    # Some builds keep the name readable and encrypt only the token.
+    popup "$ENCRYPTED"
     exit 1
     ;;
 esac
