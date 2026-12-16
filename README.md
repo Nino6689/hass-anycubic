@@ -519,8 +519,23 @@ The same encryption applies on macOS, but there's no Task Manager to dump from. 
 contributed by [**@hausch1ld** in #8](https://github.com/Nino6689/hass-anycubic/issues/8) — the
 only macOS method anyone has written down.
 
-The approach: make an ad-hoc-signed copy of the slicer (the shipped one refuses a debugger), run
-it under `lldb`, and save a core dump once it has decrypted the token into memory.
+**Try the slicer's own log first.** When Slicer Next signs in it writes the request to a debug
+log, and the token is in it in clear text — found on Linux by
+[**@quake1508** in #57](https://github.com/Nino6689/hass-anycubic/pull/57) and the same on macOS.
+Sign in inside the slicer, quit it, start it once more and quit again, then run:
+
+```bash
+t="$(cd ~/Library/Application\ Support/AnycubicSlicerNext/log 2>/dev/null && ls -tr | grep '^debug_' | tr '\n' '\0' | xargs -0 grep -ohE 'id_token=eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' | tail -1 | cut -d= -f2)"; case "$t" in eyJ*) printf %s "$t" | pbcopy; echo "Token copied to clipboard (${#t} characters)";; *) echo "No token in the slicer's logs, so nothing was copied";; esac
+```
+
+It takes the newest token in any of the logs, because a start that reuses a saved sign-in does
+not always log one. If Home Assistant says the token has expired, the newest one logged is an old
+one: sign out and in again inside the slicer and repeat. Those logs hold a live token, so don't
+attach them to an issue.
+
+If the logs have no token at all, the long way still works: make an ad-hoc-signed copy of the
+slicer (the shipped one refuses a debugger), run it under `lldb`, and save a core dump once it has
+decrypted the token into memory.
 
 1. Open Slicer Next, **sign in**, then quit it.
 
