@@ -57,11 +57,15 @@ Sign in once inside **Anycubic Slicer Next** (**Settings → Account**) and quit
 Open **Terminal** (⌘Space, type "Terminal") and paste this:
 
 ```bash
-plutil -extract anycubic_cloud.access_token raw -o - ~/Library/Application\ Support/AnycubicSlicerNext/AnycubicSlicerNext.conf | tr -d '\n' | pbcopy && echo "Token copied to clipboard"
+t="$(plutil -extract anycubic_cloud.access_token raw -o - ~/Library/Application\ Support/AnycubicSlicerNext/AnycubicSlicerNext.conf 2>/dev/null)"; case "$t" in eyJ*) printf %s "$t" | pbcopy; echo "Token copied to clipboard";; *) echo "No readable token, so nothing was copied";; esac
 ```
 
-Your token is now on the clipboard — paste it into Home Assistant using the
-**Slicer** option. `plutil` ships with macOS, so nothing needs installing.
+If it answers **Token copied to clipboard**, paste it into Home Assistant using
+the **Slicer** option. If it answers **No readable token**, nothing was copied:
+sign in inside Slicer Next and quit it, then run the line again — and if you
+already have, yours is a newer slicer build that encrypts the file (see *If your
+slicer config is encrypted* in the main README). `plutil` ships with macOS, so
+nothing needs installing.
 
 ### The double‑click way
 
@@ -94,12 +98,23 @@ Sign in once inside **Anycubic Slicer Next** (**Settings → Account**) and quit
 Open **PowerShell** (Start → type "PowerShell") and paste this:
 
 ```powershell
-(Get-Content "$env:APPDATA\AnycubicSlicerNext\AnycubicSlicerNext.conf" -Raw | ConvertFrom-Json).anycubic_cloud.access_token | Set-Clipboard; "Token copied to clipboard"
+$c = Get-Content "$env:APPDATA\AnycubicSlicerNext\AnycubicSlicerNext.conf" -Raw -ErrorAction SilentlyContinue; $a = try { ($c.Substring(0, $c.LastIndexOf('}') + 1) | ConvertFrom-Json).anycubic_cloud } catch { $null }; $t = $a.access_token; if ($t -like 'eyJ*') { Set-Clipboard $t; "Token copied to clipboard" } elseif ($a.PSObject.Properties.Name) { "The slicer has encrypted its saved sign-in, so nothing was copied" } else { "No sign-in found, so nothing was copied" }
 ```
 
-Your token is now on the clipboard — paste it into Home Assistant using the
-**Slicer** option. Typing a command interactively isn't affected by the script
-restrictions below, so this works on a stock Windows install.
+It answers with one of three lines:
+
+- **Token copied to clipboard** — paste it into Home Assistant using the
+  **Slicer** option.
+- **The slicer has encrypted its saved sign-in** — newer slicer builds do this.
+  See *If your slicer config is encrypted* in the main README.
+- **No sign-in found** — sign in inside Slicer Next (**Settings → Account**),
+  quit it, and run the line again.
+
+Typing a command interactively isn't affected by the script restrictions
+below, so this works on a stock Windows install, in Windows PowerShell 5.1 and
+in PowerShell 7. On Windows the slicer ends its settings file with a checksum
+line that is not part of the settings; the command reads only as far as the
+last `}` so that line cannot get in the way.
 
 ### The right‑click way
 

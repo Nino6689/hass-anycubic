@@ -331,10 +331,12 @@ Sign in once, **quit the slicer**, then run:
 **macOS** — copies the token straight to your clipboard, nothing to download:
 
 ```bash
-plutil -extract anycubic_cloud.access_token raw -o - ~/Library/Application\ Support/AnycubicSlicerNext/AnycubicSlicerNext.conf | tr -d '\n' | pbcopy && echo "Token copied to clipboard"
+t="$(plutil -extract anycubic_cloud.access_token raw -o - ~/Library/Application\ Support/AnycubicSlicerNext/AnycubicSlicerNext.conf 2>/dev/null)"; case "$t" in eyJ*) printf %s "$t" | pbcopy; echo "Token copied to clipboard";; *) echo "No readable token, so nothing was copied";; esac
 ```
 
 `plutil` is part of macOS, so this works on a clean machine with nothing installed.
+If it answers *No readable token*, nothing was copied: either the slicer has not
+been signed in to, or yours is a newer build that encrypts the file (A2 below).
 
 <details>
 <summary>Prefer a double-click icon?</summary>
@@ -359,11 +361,17 @@ exactly what happens if you download it by hand.
 **Windows** *(PowerShell)*
 
 ```powershell
-$conf = "$env:APPDATA\AnycubicSlicerNext\AnycubicSlicerNext.conf"
-(Get-Content $conf | ConvertFrom-Json).anycubic_cloud.access_token
+$c = Get-Content "$env:APPDATA\AnycubicSlicerNext\AnycubicSlicerNext.conf" -Raw -ErrorAction SilentlyContinue; $a = try { ($c.Substring(0, $c.LastIndexOf('}') + 1) | ConvertFrom-Json).anycubic_cloud } catch { $null }; $t = $a.access_token; if ($t -like 'eyJ*') { Set-Clipboard $t; "Token copied to clipboard" } elseif ($a.PSObject.Properties.Name) { "The slicer has encrypted its saved sign-in, so nothing was copied" } else { "No sign-in found, so nothing was copied" }
 ```
 
-You'll get a long string (~1200 characters) starting with `eyJ…`. Copy the whole thing.
+It answers *Token copied to clipboard* only when it has copied one: a long string
+(~1200 characters) starting with `eyJ…`. If it answers that the slicer has
+encrypted its saved sign-in, see A2 below; if it found no sign-in at all, sign in
+inside the slicer, quit it and run the line again.
+
+On Windows the slicer ends this file with a checksum line that is not part of
+the settings, which is why the command reads only as far as the last `}`. It
+works in Windows PowerShell 5.1 and in PowerShell 7.
 
 </details>
 
