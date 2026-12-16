@@ -2152,6 +2152,55 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     # ------------------------------------------------------------------ filament
 
+    def filament_diagnostics(self) -> list[dict[str, Any]]:
+        """What the filament estimate holds for each printer, for a bug report.
+
+        A job charged to the wrong reel can only be explained by what was
+        seen while it ran: which unit said it had a slot loaded, whose word
+        that was, and how much the job was watched drawing from each slot.
+        None of that is in the cloud's records, and the #51 report came down
+        to guessing for the lack of it. Nothing here names anyone: reels are
+        described by material, colour and SKU, jobs only counted.
+        """
+        ledger = (self._filament.get("printers") or {}) if isinstance(self._filament, dict) else {}
+        report = []
+
+        for printer_id, printer in self._anycubic_printers.items():
+            state = ledger.get(str(printer_id))
+            state = state if isinstance(state, dict) else {}
+            slots = state.get("slots")
+
+            report.append({
+                "printer_id": printer_id,
+                "mqtt_connected": bool(self._anycubic_api and self._anycubic_api.mqtt_is_started),
+                "ace_units": [
+                    {
+                        "loaded_slot": box.loaded_slot,
+                        "loaded_slot_from_printer": bool(
+                            getattr(box, "loaded_slot_from_printer", False)
+                        ),
+                    }
+                    for box in (printer.multi_color_box or [])
+                ],
+                "feeding_slot_now": _feeding_slot_index(printer),
+                "job_in_progress": bool(printer.latest_project_print_in_progress),
+                "job_filament_used_mm": printer.latest_project_supplies_usage,
+                "job_feeding_slot": state.get(ATTR_FEEDING_SLOT),
+                "job_feeding_mm": dict(state.get(ATTR_FEEDING_MM) or {}),
+                "jobs_charged": len(state.get(ATTR_CHARGED_JOB_IDS) or []),
+                "slots": {
+                    str(key): {
+                        ATTR_FILAMENT_USED_G: slot.get(ATTR_FILAMENT_USED_G),
+                        ATTR_SPOOL_WEIGHT_G: slot.get(ATTR_SPOOL_WEIGHT_G),
+                        ATTR_SPOOL_SIGNATURE: slot.get(ATTR_SPOOL_SIGNATURE),
+                    }
+                    for key, slot in (slots.items() if isinstance(slots, dict) else ())
+                    if isinstance(slot, dict)
+                },
+            })
+
+        return report
+
     def _filament_slot_state(self, printer_id: int, slot_index: int) -> dict[str, Any]:
         """Stored estimate for one slot, defaulted if it has never been seen."""
         printers = self._filament.setdefault("printers", {})
@@ -3040,6 +3089,8 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             for printer in self._anycubic_printers.values():
                 await printer.update_info_from_api(True)
 
+            await self._async_refresh_every_ace_unit()
+
             self._failed_updates = 0
             self._cloud_update_failed = False
 
@@ -3080,6 +3131,34 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_state_update = int(time.time())
 
         return True
+
+    async def _async_refresh_every_ace_unit(self) -> None:
+        """Read every ACE unit of a printer that has more than one.
+
+        The cloud's record of a printer names its first unit alone; the
+        account's printer list names them all. So a second unit was known
+        only from an MQTT report: missing altogether where MQTT is not used,
+        and where it is, never refreshed between reports. A print fed from
+        it was seen drawing from no slot, and its grams went to the first
+        unit's reels or to none (#51).
+
+        One request more a refresh, and only for a printer whose record
+        gives a second unit away. It adds to the refresh and must never fail
+        it: the first unit and everything else are already in hand.
+        """
+        printers = [
+            printer
+            for printer in self._anycubic_printers.values()
+            if getattr(printer, "declares_several_ace_units", False) is True
+        ]
+
+        if not printers:
+            return
+
+        try:
+            await self.anycubic_api.refresh_multi_color_boxes(printers)
+        except Exception as error:  # noqa: BLE001 - optional, tried again next refresh
+            LOGGER.debug("Could not read every ACE unit from the printer list: %s", error)
 
     def _request_ace_info_once(self) -> None:
         """Ask each printer with an ACE for its full box report, once per connection.

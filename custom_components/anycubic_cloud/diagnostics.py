@@ -219,6 +219,22 @@ def _build_capabilities(
     return capabilities
 
 
+def _build_filament(
+    coordinator: AnycubicCloudDataUpdateCoordinator,
+) -> list[dict[str, Any]]:
+    """The filament estimate's own account of each printer.
+
+    Optional, like everything that helps a report: a failure here must cost
+    the block, never the download.
+    """
+    try:
+        report = coordinator.filament_diagnostics()
+    except Exception as error:  # noqa: BLE001 - the rest of the download still matters
+        return [{"detail": f"filament state could not be read: {type(error).__name__}"}]
+
+    return report if isinstance(report, list) else []
+
+
 def _build_endpoints(
     coordinator: AnycubicCloudDataUpdateCoordinator,
     entry: ConfigEntry,
@@ -272,6 +288,7 @@ async def async_get_config_entry_diagnostics(
 
     # Tagged like everywhere else, so the printer id reads the same in every block.
     capabilities = tRedacter.redact_data(_build_capabilities(coordinator), TO_TAGGED_REDACT)
+    filament = tRedacter.redact_data(_build_filament(coordinator), TO_TAGGED_REDACT)
 
     # A printer in LAN Mode is dropped by the cloud, so every call below fails.
     # The capability block above is the useful part in that case, and returning
@@ -285,6 +302,7 @@ async def async_get_config_entry_diagnostics(
     except Exception as err:
         return {
             "capabilities": capabilities,
+            "filament": filament,
             "endpoints": _build_endpoints(coordinator, entry),
             "cloud_unavailable": str(err),
         }
@@ -310,6 +328,7 @@ async def async_get_config_entry_diagnostics(
             )
     redacted: dict[str, Any] = redact_secrets({
         "capabilities": capabilities,
+        "filament": filament,
         "endpoints": _build_endpoints(coordinator, entry),
         "user_info": tRedacter.redact_data(
             async_redact_data(
