@@ -155,12 +155,14 @@ from .helpers import (
     check_descriptor_state_drying_unavailable,
     check_descriptor_status_not_fdm,
     check_descriptor_status_not_lcd,
+    device_info_fields,
     file_count,
     get_drying_preset_from_entry_options,
     printer_attributes_for_key,
     printer_state_connected_ace_units,
     printer_state_for_key,
     printer_state_supports_ace,
+    remove_device_from_entry,
     safe_external_shelves,
     state_string_active,
     token_expiry_timestamp,
@@ -2062,7 +2064,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             printer_device = dev_reg.async_get_or_create(
                 config_entry_id=self.entry.entry_id,
-                **printer_device_info,
+                **device_info_fields(printer_device_info),
             )
             self._printer_device_map[printer_device.id] = printer_id
 
@@ -2090,9 +2092,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 continue
 
             LOGGER.debug("Removing stale Anycubic device: %s", device.name)
-            dev_reg.async_update_device(
-                device.id, remove_config_entry_id=self.entry.entry_id
-            )
+            remove_device_from_entry(dev_reg, device.id, self.entry.entry_id)
 
     async def _check_or_save_tokens(self) -> None:
         success = await self.anycubic_api.check_api_tokens()
@@ -3134,6 +3134,14 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return None
 
         return self._anycubic_printers.get(int(printer_id))
+
+    def device_id_for_printer(self, printer_id: int) -> str | None:
+        """The device registry's id for a printer, once it is registered."""
+        for device_id, known_printer_id in (self._printer_device_map or {}).items():
+            if str(known_printer_id) == str(printer_id):
+                return device_id
+
+        return None
 
     def get_printer_for_device_id(
         self,

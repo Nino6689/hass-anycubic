@@ -85,6 +85,7 @@ from .helpers import (
     detect_auth_mode,
     extract_panel_card_config,
     extract_pasted_token,
+    mac_is_on_a_device_of,
     remove_quotes_from_string,
     token_expiry_timestamp,
     token_type_looks_wrong,
@@ -716,17 +717,10 @@ class AnycubicCloudConfigFlow(ConfigFlow, domain=DOMAIN):
         # The device registry already knows the MAC as a connection on that
         # printer's device, so ask it: if any device carrying this MAC belongs
         # to one of our entries, this printer is already configured.
-        dev_reg = dr.async_get(self.hass)
-        device = dev_reg.async_get_device(
-            connections={(dr.CONNECTION_NETWORK_MAC, mac)}
-        )
-        if device is not None and any(
-            entry.domain == DOMAIN
-            for entry in (
-                self.hass.config_entries.async_get_entry(entry_id)
-                for entry_id in device.config_entries
-            )
-            if entry is not None
+        if mac_is_on_a_device_of(
+            dr.async_get(self.hass),
+            mac,
+            [entry.entry_id for entry in self._async_current_entries()],
         ):
             return self.async_abort(reason="already_configured")
 
