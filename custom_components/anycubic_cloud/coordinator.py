@@ -80,6 +80,7 @@ if TYPE_CHECKING:
         Job as CloudJob,
         JobDetail,
         PrinterDetail,
+        PrinterSummary,
     )
     from anycubic_lan import PrinterConnectionInfo
     from homeassistant.core import HomeAssistant
@@ -507,6 +508,13 @@ class AnycubicCoordinator(DataUpdateCoordinator[Printer]):
     @callback
     def apply_cloud_detail(self, detail: PrinterDetail) -> None:
         cloud_state.apply_detail(self.printer, detail)
+
+    def wants_printer_list(self) -> bool:
+        return cloud_state.wants_printer_list(self.printer)
+
+    @callback
+    def apply_cloud_printer_row(self, row: PrinterSummary) -> None:
+        cloud_state.apply_printer_row(self.printer, row)
 
     @callback
     def apply_cloud_job(self, job: CloudJob | None, detail: JobDetail | None) -> None:

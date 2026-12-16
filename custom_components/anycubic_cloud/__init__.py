@@ -237,6 +237,19 @@ def _lan_printer(
     return printer_ids[0]
 
 
+def owned_by_entry_alone(device: dr.DeviceEntry, entry_id: str) -> bool:
+    """Whether the device belongs to this entry and no other (D40).
+
+    From 2026.9 a device belongs to one config entry, ``config_entry_id``,
+    and reading the older ``config_entries`` set is reported as deprecated;
+    before that the set is all there is.
+    """
+    owner: str | None = getattr(device, "config_entry_id", None)
+    if owner is not None:
+        return owner == entry_id
+    return set(device.config_entries) == {entry_id}
+
+
 def _async_remove_unselected_devices(
     hass: HomeAssistant, entry: AnycubicConfigEntry
 ) -> None:
@@ -255,7 +268,7 @@ def _async_remove_unselected_devices(
                 continue
             printer_id = identifier[len(prefix) :].split("-", 1)[0]
             if printer_id not in selected:
-                if set(device.config_entries) == {entry.entry_id}:
+                if owned_by_entry_alone(device, entry.entry_id):
                     registry.async_remove_device(device.id)
                 else:  # pragma: no cover - shared devices exist only before 2026.9
                     registry.async_update_device(

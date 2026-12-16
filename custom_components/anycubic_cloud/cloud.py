@@ -18,6 +18,7 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any, Final
 
+import aiohttp
 from anycubic_cloud_client import (
     AnycubicCloudClient,
     AnycubicCloudError,
@@ -525,6 +526,7 @@ class CloudAccount:
                 continue
             coordinator.apply_cloud_detail(detail)
             live.append(coordinator)
+        await self._async_read_printer_list(live)
         if live:
             jobs = await client.get_latest_jobs([c.printer_id for c in live])
             for coordinator in live:
@@ -535,6 +537,34 @@ class CloudAccount:
                 coordinator.apply_cloud_job(job, job_detail)
         await self.mqtt.async_check()
         await self.mqtt.async_capability_poll()
+
+    async def _async_read_printer_list(
+        self, coordinators: list[AnycubicCoordinator]
+    ) -> None:
+        """Every ACE unit from the printer list (E4), for the printers whose
+        record names the first alone but gives a second away (Beta 8, D37).
+
+        One request a poll for the account, none when no printer needs it.
+        It can only add: a list that fails, times out or has no readable
+        row for a printer leaves its units as they were known, and never
+        fails the poll.
+        """
+        wanted = [c for c in coordinators if c.wants_printer_list()]
+        if not wanted:
+            return
+        assert self.client is not None
+        try:
+            rows = await self.client.get_printers()
+        except (AnycubicCloudError, TimeoutError, aiohttp.ClientError) as err:
+            _LOGGER.debug(
+                "The printer list did not answer; the ACE units stay as known: %s",
+                redact_text(str(err)),
+            )
+            return
+        by_id = {row.id: row for row in rows if row.id is not None}
+        for coordinator in wanted:
+            if (row := by_id.get(coordinator.printer_id)) is not None:
+                coordinator.apply_cloud_printer_row(row)
 
     # -- files (BEHAVIOUR §2.5, §4.5) ---------------------------------------------
 

@@ -112,6 +112,12 @@ class _RunningJob:
     slot_map: dict[int, int] | None = None
     """``{paint_index: slot}`` by colour and material, when the job's
     materials matched the ACE's slots one to one while it ran (Beta 6, D29)."""
+    pins: dict[int, int] = field(default_factory=dict)
+    """``{paint_index: slot}`` of the materials that sat on exactly one reel
+    while it ran (Beta 8, D38)."""
+    breakdown: tuple[tuple[object, ...], ...] = ()
+    """Each material's index, colour, name and grams: the breakdown the
+    mapping and pins were found for."""
     fed: dict[int, float] = field(default_factory=dict)
     """Millimetres each slot (0-based) fed while the length rose (Beta 4, D24)."""
     slot: int | None = None
@@ -188,6 +194,67 @@ class SpoolEntry:
             "remaining_percent": self.remaining_percent,
             "spool_price_per_kg": self.spool_price_per_kg,
         }
+
+
+def _breakdown(printer: Printer) -> tuple[tuple[object, ...], ...]:
+    """What identifies a job's per-material breakdown (D29, D38)."""
+    return tuple(
+        (
+            info.paint_index,
+            tuple(info.paint_color) if info.paint_color is not None else None,
+            info.material_type,
+            info.filament_used,
+        )
+        for info in printer.job_paints
+    )
+
+
+def _split_unmapped(printer: Printer, running: _RunningJob) -> dict[int, float]:
+    """A multi-colour job whose colours did not all map (Beta 8, D38).
+
+    In this order:
+
+    1. The run's per-slot feed (D24) was seen on two or more slots and every
+       pinned slot is among them: split by that feed (D36).
+    2. Otherwise, with materials pinned to a slot: each pinned material at
+       the slicer's share; the rest between the *other* slots seen feeding,
+       in proportion to their feed; with none, each remaining material to
+       the slot at its ``paint_index`` if that slot has a reel and no pinned
+       material took it, else to no slot.
+    3. Otherwise each colour index is taken as the slot (§3.5, V2).
+
+    The shares returned never sum to more than 1.
+    """
+    shares = running.shares
+    fed = {index: mm for index, mm in running.fed.items() if mm > 0}
+    pinned_slots = set(running.pins.values())
+    if len(fed) > 1 and pinned_slots <= fed.keys():
+        total = sum(fed.values())
+        _LOGGER.debug("Charging a multi-colour job by what each slot fed")
+        return {index: mm / total for index, mm in fed.items()}
+    if running.pins:
+        split: dict[int, float] = {}
+        for paint_index, slot in running.pins.items():
+            split[slot] = split.get(slot, 0.0) + shares.get(paint_index, 0.0)
+        rest = {
+            index: share for index, share in shares.items() if index not in running.pins
+        }
+        others = {index: mm for index, mm in fed.items() if index not in pinned_slots}
+        if others:
+            remaining = sum(rest.values())
+            total = sum(others.values())
+            for index, mm in others.items():
+                split[index] = split.get(index, 0.0) + remaining * mm / total
+        else:
+            for paint_index, share in rest.items():
+                if paint_index in pinned_slots or printer.slot_is_empty(
+                    printer.slot_at(paint_index)
+                ):
+                    continue  # charged to no slot
+                split[paint_index] = split.get(paint_index, 0.0) + share
+        _LOGGER.debug("Charging a multi-colour job by its pinned colours")
+        return split
+    return {index: share for index, share in shares.items() if 0 <= index < 4}
 
 
 def _loaded_slot(printer: Printer) -> int | None:
@@ -450,11 +517,18 @@ class FilamentLedger:
             elif job_id is not None and running.job_id is None:
                 running.job_id = job_id  # the number arrived later (G9)
             if shares := printer.job_paint_shares:
-                if shares.keys() != running.shares.keys():
-                    running.slot_map = None  # another breakdown: match afresh
+                breakdown = _breakdown(printer)
+                if breakdown != running.breakdown:
+                    # Another breakdown, even under the same indexes: match
+                    # afresh.
+                    running.breakdown = breakdown
+                    running.slot_map = None
+                    running.pins = {}
                 running.shares = shares
                 if (slot_map := printer.job_slot_map) is not None:
                     running.slot_map = slot_map
+                if pins := printer.job_slot_pins:
+                    running.pins = pins
             running.feed(printer.job_filament_used, printer.ace_loaded_slots)
             running.name = printer.job_name or running.name
             return False
@@ -509,6 +583,8 @@ class FilamentLedger:
                 if not running.shares and other.shares:
                     running.shares = other.shares
                     running.slot_map = other.slot_map
+                    running.pins = other.pins
+                    running.breakdown = other.breakdown
 
     def _charge(
         self,
@@ -529,14 +605,11 @@ class FilamentLedger:
             entry["last_job_id"] = job_id
         # 2-3. Several colours: each to the slot holding its colour and
         #    material when every one matches a slot of its own (Beta 6, D29);
-        #    otherwise in proportion to what each slot was seen feeding, when
-        #    that was two or more slots (Beta 7, D36); only otherwise each
-        #    colour index is taken as the slot (§3.5, V2).
+        #    otherwise as `_split_unmapped` says (Beta 7, D36; Beta 8, D38).
         #    One or none: all of it to the feeding slot - the slicer's index
         #    is not a slot number; without one it cannot be attributed.
         split: dict[int, float]
         slot_map = running.slot_map
-        fed = {index: mm for index, mm in running.fed.items() if mm > 0}
         if (
             shares
             and len(shares) > 1
@@ -548,12 +621,8 @@ class FilamentLedger:
                 target = slot_map[index]
                 split[target] = split.get(target, 0.0) + share
             _LOGGER.debug("Charging a multi-colour job by slot colour")
-        elif shares and len(shares) > 1 and len(fed) > 1:
-            total = sum(fed.values())
-            split = {index: mm / total for index, mm in fed.items()}
-            _LOGGER.debug("Charging a multi-colour job by what each slot fed")
         elif shares and len(shares) > 1:
-            split = {index: share for index, share in shares.items() if 0 <= index < 4}
+            split = _split_unmapped(printer, running)
         elif slot_index is not None:
             split = {slot_index: 1.0}
         else:

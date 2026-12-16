@@ -338,10 +338,12 @@ Sign in once, **quit the slicer**, then run:
 **macOS** — copies the token straight to your clipboard, nothing to download:
 
 ```bash
-plutil -extract anycubic_cloud.access_token raw -o - ~/Library/Application\ Support/AnycubicSlicerNext/AnycubicSlicerNext.conf | tr -d '\n' | pbcopy && echo "Token copied to clipboard"
+t="$(plutil -extract anycubic_cloud.access_token raw -o - ~/Library/Application\ Support/AnycubicSlicerNext/AnycubicSlicerNext.conf 2>/dev/null)"; case "$t" in eyJ*) printf %s "$t" | pbcopy; echo "Token copied to clipboard";; *) echo "No readable token, so nothing was copied";; esac
 ```
 
 `plutil` is part of macOS, so this works on a clean machine with nothing installed.
+If it answers *No readable token*, nothing was copied: either the slicer has not
+been signed in to, or yours is a newer build that encrypts the file (A2 below).
 
 <details>
 <summary>Prefer a double-click icon?</summary>
@@ -366,11 +368,17 @@ exactly what happens if you download it by hand.
 **Windows** *(PowerShell)*
 
 ```powershell
-$conf = "$env:APPDATA\AnycubicSlicerNext\AnycubicSlicerNext.conf"
-(Get-Content $conf | ConvertFrom-Json).anycubic_cloud.access_token
+$c = Get-Content "$env:APPDATA\AnycubicSlicerNext\AnycubicSlicerNext.conf" -Raw -ErrorAction SilentlyContinue; $a = try { ($c.Substring(0, $c.LastIndexOf('}') + 1) | ConvertFrom-Json).anycubic_cloud } catch { $null }; $t = $a.access_token; if ($t -like 'eyJ*') { Set-Clipboard $t; "Token copied to clipboard" } elseif ($a.PSObject.Properties.Name) { "The slicer has encrypted its saved sign-in, so nothing was copied" } else { "No sign-in found, so nothing was copied" }
 ```
 
-You'll get a long string (~1200 characters) starting with `eyJ…`. Copy the whole thing.
+It answers *Token copied to clipboard* only when it has copied one: a long string
+(~1200 characters) starting with `eyJ…`. If it answers that the slicer has
+encrypted its saved sign-in, see A2 below; if it found no sign-in at all, sign in
+inside the slicer, quit it and run the line again.
+
+On Windows the slicer ends this file with a checksum line that is not part of
+the settings, which is why the command reads only as far as the last `}`. It
+works in Windows PowerShell 5.1 and in PowerShell 7.
 
 </details>
 
@@ -518,8 +526,23 @@ The same encryption applies on macOS, but there's no Task Manager to dump from. 
 contributed by [**@hausch1ld** in #8](https://github.com/Nino6689/hass-anycubic/issues/8) — the
 only macOS method anyone has written down.
 
-The approach: make an ad-hoc-signed copy of the slicer (the shipped one refuses a debugger), run
-it under `lldb`, and save a core dump once it has decrypted the token into memory.
+**Try the slicer's own log first.** When Slicer Next signs in it writes the request to a debug
+log, and the token is in it in clear text — found on Linux by
+[**@quake1508** in #57](https://github.com/Nino6689/hass-anycubic/pull/57) and the same on macOS.
+Sign in inside the slicer, quit it, start it once more and quit again, then run:
+
+```bash
+t="$(cd ~/Library/Application\ Support/AnycubicSlicerNext/log 2>/dev/null && ls -tr | grep '^debug_' | tr '\n' '\0' | xargs -0 grep -ohE 'id_token=eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' | tail -1 | cut -d= -f2)"; case "$t" in eyJ*) printf %s "$t" | pbcopy; echo "Token copied to clipboard (${#t} characters)";; *) echo "No token in the slicer's logs, so nothing was copied";; esac
+```
+
+It takes the newest token in any of the logs, because a start that reuses a saved sign-in does
+not always log one. If Home Assistant says the token has expired, the newest one logged is an old
+one: sign out and in again inside the slicer and repeat. Those logs hold a live token, so don't
+attach them to an issue.
+
+If the logs have no token at all, the long way still works: make an ad-hoc-signed copy of the
+slicer (the shipped one refuses a debugger), run it under `lldb`, and save a core dump once it has
+decrypted the token into memory.
 
 1. Open Slicer Next, **sign in**, then quit it.
 
@@ -624,6 +647,50 @@ it under `lldb`, and save a core dump once it has decrypted the token into memor
 > slightly over-long paste is repaired rather than rejected.
 
 > 🔐 **Delete the core file afterwards** — it contains all your live tokens in clear text.
+
+</details>
+
+<details>
+<summary><b>A4. Linux</b> — read the token from the slicer's debug log 🐧</summary>
+
+<br>
+
+On Linux the `anycubic_cloud` section is encrypted too (A2), but no memory dump is needed: at
+start-up Slicer Next writes the sign-in request to its debug log, and the `id_token` parameter in
+it is the access token (`tokenType: access-token`, valid for 90 days). Tested with Slicer Next
+2.0.0.6 on Fedora.
+
+1. Open Slicer Next and **sign in** (Settings → Account).
+2. **Quit the slicer and start it again** — the token is only logged at start-up.
+3. Copy the newest token to the clipboard:
+
+   ```bash
+   T=$(for f in $(ls -t ~/.config/AnycubicSlicerNext/log/debug_*.log); do grep -oP 'id_token=\KeyJ[\w-]+\.[\w-]+\.[\w-]+' "$f" | tail -1; done | grep -m1 .)
+   if [ -z "$T" ]; then echo "No token found: signed in, and restarted the slicer?"; elif printf %s "$T" | wl-copy; then echo "Token copied (${#T} characters)"; else echo "Found a token, but could not copy it: is wl-copy installed?"; fi
+   ```
+
+   On X11 replace `wl-copy` with `xclip -selection clipboard`.
+
+4. Paste into Home Assistant.
+
+If the slicer's login window stays **black** (its WebKitGTK view), sign in through your normal
+browser instead — leave the slicer open, then run:
+
+```bash
+xdg-open 'https://uc.makeronline.com/login/oauth/authorize?client_id=b269a3136d26ac6488bb&response_type=code&redirect_uri=acnext://login&scope=read&state=ac_slicer_next&lang=en'
+```
+
+Sign in and allow the browser to open the `acnext://` link with Anycubic Slicer Next; the slicer is
+then signed in.
+
+No token found → the slicer is signed out or wasn't restarted after signing in. Not every start
+logs the token (a start that reuses an existing session may not), which is why the command searches
+all debug logs, newest first.
+
+A token that Home Assistant rejects although it hasn't expired → another Anycubic sign-in may
+have ended that session: sign out and in again in the slicer, restart it and copy again.
+
+> 🔐 The debug logs contain your live token in clear text — don't attach them to issues.
 
 </details>
 

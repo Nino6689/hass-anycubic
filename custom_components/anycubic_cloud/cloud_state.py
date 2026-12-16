@@ -33,15 +33,19 @@ from .model import (
     lan_job_from_cloud,
     merge_cloud_job,
     note_printer_report,
+    polled_elapsed,
 )
 
 if TYPE_CHECKING:
     from anycubic_cloud_client import (
+        AceUnit,
         CloudMessage,
         Job as CloudJob,
         JobDetail,
         PrinterDetail,
+        PrinterSummary,
     )
+    from anycubic_lan import AceBox
 
     from .model import Printer
 
@@ -61,8 +65,9 @@ def ensure_cloud(printer: Printer) -> CloudData:
 
 
 def apply_detail(printer: Printer, detail: PrinterDetail) -> None:
-    """One poll's printer record (E6): online/busy, temperatures, the ACE list
-    (wholesale), the external holder and firmware (PROTOCOL C §6.13)."""
+    """One poll's printer record (E6): online/busy, temperatures, the units
+    it names (by ``id``, Beta 8, D37), the external holder and firmware
+    (PROTOCOL C §6.13)."""
     cloud = ensure_cloud(printer)
     cloud.detail = detail
     cloud.removed = False
@@ -90,16 +95,7 @@ def apply_detail(printer: Printer, detail: PrinterDetail) -> None:
         changes["temperatures"] = replace(temperatures, chamber=detail.chamber_temp)
         changes["has_chamber"] = state.has_chamber or bool(detail.chamber_temp)
     if detail.raw.get("multi_color_box") is not None:
-        cloud.ace_units = detail.ace_units
-        # The record's loaded slot goes stale during a print: once the
-        # printer has reported its own, the refresh keeps it (D12).
-        reported = printer.reported_loaded_slots
-        changes["ace_boxes"] = tuple(
-            replace(box, loaded_slot_raw=reported[box.id])
-            if box.id is not None and box.id in reported
-            else box
-            for box in (ace_box_from_cloud(u) for u in detail.ace_units)
-        )
+        changes["ace_boxes"] = _merged_units(printer, detail.ace_units)
     if "external_shelves" in detail.raw:
         holder = detail.raw.get("external_shelves")
         changes["external_filament_box"] = (
@@ -110,6 +106,53 @@ def apply_detail(printer: Printer, detail: PrinterDetail) -> None:
     for index, info in enumerate(detail.ace_firmware):
         box = info.box_id if info.box_id is not None else index
         cloud.ace_progress(box).apply_cloud_record(info)
+
+
+def wants_printer_list(printer: Printer) -> bool:
+    """Whether the printer's units are read from its printer-list row (E4)
+    on every poll: its record gives a second unit away, or more than one
+    unit is already known (Beta 8, D37)."""
+    cloud = printer.cloud
+    detail = cloud.detail if cloud is not None else None
+    if detail is not None and detail.has_several_ace_units:
+        return True
+    return len(printer.state.ace_boxes) > 1
+
+
+def apply_printer_row(printer: Printer, row: PrinterSummary) -> None:
+    """The printer's row of the printer list (E4): every unit, each with its
+    own loaded slot (PROTOCOL B §2.1, §2.3.10; Beta 8, D37). It can only
+    add: a row naming no unit changes nothing."""
+    if not row.ace_units:
+        return
+    printer.state = replace(
+        printer.state, ace_boxes=_merged_units(printer, row.ace_units)
+    )
+
+
+def _merged_units(printer: Printer, units: tuple[AceUnit, ...]) -> tuple[AceBox, ...]:
+    """The known units, those ``units`` names updated by ``id`` and new ones
+    added; never one taken away (PROTOCOL C §4.10, Beta 8 D37). The record's
+    loaded slot goes stale during a print: once the printer has reported its
+    own, a polled one does not put an older one back (D12)."""
+    cloud = ensure_cloud(printer)
+    named = {unit.id: unit for unit in units}
+    cloud.ace_units = (
+        *(named.pop(unit.id, unit) for unit in cloud.ace_units),
+        *named.values(),
+    )
+    reported = printer.reported_loaded_slots
+    polled: dict[int, AceBox] = {}
+    for unit in units:
+        box = ace_box_from_cloud(unit)
+        if unit.id in reported:
+            box = replace(box, loaded_slot_raw=reported[unit.id])
+        polled[unit.id] = box
+    known = printer.state.ace_boxes
+    if any(box.id is None for box in known):
+        return tuple(polled.values())  # boxes without ids cannot be matched
+    merged = [polled.pop(box.id, box) for box in known if box.id is not None]
+    return (*merged, *polled.values())
 
 
 def apply_job(printer: Printer, job: CloudJob | None, detail: JobDetail | None) -> None:
@@ -136,6 +179,11 @@ def apply_job(printer: Printer, job: CloudJob | None, detail: JobDetail | None) 
             )
     cloud.failure_reason = job.reason
     new = lan_job_from_cloud(job, detail)
+    figure, from_settings = polled_elapsed(job)
+    new = replace(
+        new,
+        print_time=printer.polled_elapsed_time(new.task_id, figure, from_settings),
+    )
     printer.state = replace(
         printer.state, job=merge_cloud_job(printer.state.job, new, polled=True)
     )
@@ -215,6 +263,11 @@ def _apply_print(printer: Printer, cloud: CloudData, update: PrintUpdate) -> Non
     if update.applies_to(job_id):
         changes = update.job or Job()
         changes = replace(changes, task_id=None)
+        if changes.print_time is not None:
+            changes = replace(
+                changes,
+                print_time=printer.pushed_elapsed_time(job_id, changes.print_time),
+            )
         if update.job_status is not None:
             status = PrintStatus(int(update.job_status))
             changes = replace(changes, print_status=status, print_status_raw=status)
@@ -266,6 +319,8 @@ __all__ = [
     "apply_detail",
     "apply_job",
     "apply_message",
+    "apply_printer_row",
     "ensure_cloud",
     "mark_removed",
+    "wants_printer_list",
 ]

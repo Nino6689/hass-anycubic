@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+import dataclasses
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -29,10 +30,27 @@ if TYPE_CHECKING:
 # unique ids stay; the registry entry moves to the printer's device.
 MOVED_TO_PRINTER: tuple[tuple[str, str], ...] = (("sensor", "box_fan_level"),)
 
+
+# A TypedDict up to Home Assistant 2026.11, a dataclass from 2026.12 (D40):
+# typed loosely so one source serves both.
+_DEVICE_INFO: Any = DeviceInfo
+
+
+def device_info_fields(kind: Any = _DEVICE_INFO) -> frozenset[str]:
+    """The fields a device info takes on the running Home Assistant (D40).
+
+    A dataclass's fields from 2026.12, whose TypedDict key attributes are
+    reported as deprecated when read; the TypedDict's keys before that.
+    """
+    if dataclasses.is_dataclass(kind):
+        return frozenset(field.name for field in dataclasses.fields(kind))
+    return frozenset(kind.__required_keys__ | kind.__optional_keys__)
+
+
 # Current Home Assistant links a device to its parent by the parent's registry
 # id and reports the older ``via_device`` identifier form as deprecated; the
 # oldest supported versions have only the identifier form.
-VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__optional_keys__
+VIA_DEVICE_ID = "via_device_id" in device_info_fields()
 
 
 class Kind(StrEnum):
@@ -74,24 +92,28 @@ class AnycubicEntityDescription(EntityDescription):
     e.g. the electricity of a job (Beta 6, D31)."""
 
 
-def device_info(coordinator: AnycubicCoordinator, device: Device) -> DeviceInfo:
-    """Device registry entry of the printer or one of its ACE units (COMPAT §2)."""
+def device_fields(coordinator: AnycubicCoordinator, device: Device) -> dict[str, Any]:
+    """Device registry fields of the printer or one of its ACE units (COMPAT §2).
+
+    A plain mapping, so the same fields build a device info and register a
+    device without treating a device info as a mapping (D40).
+    """
     printer = coordinator.printer
     entry = coordinator.config_entry
     identity = printer.identity
     printer_id = identity.printer_id
     if device is Device.PRINTER:
-        info = DeviceInfo(
-            identifiers={printer_identifier(entry, printer_id)},
-            manufacturer=MANUFACTURER,
-            model=identity.model_name,
-            name=identity.name,
-            sw_version=printer.firmware_version,
-            serial_number=str(printer_id),
-        )
+        fields: dict[str, Any] = {
+            "identifiers": {printer_identifier(entry, printer_id)},
+            "manufacturer": MANUFACTURER,
+            "model": identity.model_name,
+            "name": identity.name,
+            "sw_version": printer.firmware_version,
+            "serial_number": str(printer_id),
+        }
         if identity.connection_mac:
-            info["connections"] = {(CONNECTION_NETWORK_MAC, identity.connection_mac)}
-        return info
+            fields["connections"] = {(CONNECTION_NETWORK_MAC, identity.connection_mac)}
+        return fields
     box = 0 if device is Device.ACE1 else 1
     model = printer.ace_model(box)
     if printer.has_feeder_box:
@@ -106,20 +128,22 @@ def device_info(coordinator: AnycubicCoordinator, device: Device) -> DeviceInfo:
         name = f"{identity.name} {model}"
     else:
         name = f"{identity.name} {model} 2"
-    info = DeviceInfo(
-        identifiers={ace_identifier(entry, printer_id, box)},
-        manufacturer=MANUFACTURER,
-        model=model,
-        name=name,
-    )
-    link: dict[str, Any]
+    fields = {
+        "identifiers": {ace_identifier(entry, printer_id, box)},
+        "manufacturer": MANUFACTURER,
+        "model": model,
+        "name": name,
+    }
     if not VIA_DEVICE_ID:
-        link = {"via_device": printer_identifier(entry, printer_id)}
+        fields["via_device"] = printer_identifier(entry, printer_id)
     elif coordinator.printer_device_id is not None:
-        link = {"via_device_id": coordinator.printer_device_id}
-    else:  # pragma: no cover - setup registers the printer before any entity
-        link = {}
-    info.update(cast("DeviceInfo", link))
+        fields["via_device_id"] = coordinator.printer_device_id
+    return fields
+
+
+def device_info(coordinator: AnycubicCoordinator, device: Device) -> DeviceInfo:
+    """The device info of the printer or one of its ACE units, built whole."""
+    info: DeviceInfo = _DEVICE_INFO(**device_fields(coordinator, device))
     return info
 
 
@@ -128,7 +152,7 @@ def async_register_printer_device(coordinator: AnycubicCoordinator) -> None:
     """Register the printer's device, the parent its ACE units link to."""
     device = dr.async_get(coordinator.hass).async_get_or_create(
         config_entry_id=coordinator.config_entry.entry_id,
-        **device_info(coordinator, Device.PRINTER),
+        **device_fields(coordinator, Device.PRINTER),
     )
     coordinator.printer_device_id = device.id
     entities = er.async_get(coordinator.hass)
