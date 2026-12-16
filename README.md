@@ -366,8 +366,8 @@ $c = Get-Content "$env:APPDATA\AnycubicSlicerNext\AnycubicSlicerNext.conf" -Raw 
 
 It answers *Token copied to clipboard* only when it has copied one: a long string
 (~1200 characters) starting with `eyJ…`. If it answers that the slicer has
-encrypted its saved sign-in, see A2 below; if it found no sign-in at all, sign in
-inside the slicer, quit it and run the line again.
+encrypted its saved sign-in, use the debug-log line in A2 below; if it found no
+sign-in at all, sign in inside the slicer, quit it and run the line again.
 
 On Windows the slicer ends this file with a checksum line that is not part of
 the settings, which is why the command reads only as far as the last `}`. It
@@ -394,6 +394,25 @@ nothing, or the file looks like this:
 slicer's `common_encrypt.dll` and isn't exported, so **the file cannot be decrypted** — there is
 nothing this integration can do to read it. Pasting the encrypted blob will correctly be
 rejected as invalid authentication.
+
+**Windows: read it from the slicer's debug log instead.** At start-up the slicer writes its
+sign-in request to a log, token included. Confirmed with Slicer Next 2.0.0.7 in Windows
+PowerShell 5.1 ([#56](https://github.com/Nino6689/hass-anycubic/issues/56)).
+
+1. Open Slicer Next and **sign in** (Settings → Account).
+2. **Close the slicer, start it again, and close it once more** — the token is only logged at start-up.
+3. Run this in PowerShell:
+
+   ```powershell
+   $t = Get-ChildItem "$env:APPDATA\AnycubicSlicerNext\log\debug_*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-String -Pattern 'id_token=(eyJ[\w-]+\.[\w-]+\.[\w-]+)' -AllMatches | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Select-Object -Last 1; if ($t) { Set-Clipboard $t; "Token copied to clipboard ($($t.Length) characters)" } else { "No token in the slicer's logs, so nothing was copied" }
+   ```
+
+4. Paste into Home Assistant.
+
+> 🔐 The debug logs contain your live token in clear text — don't attach them to issues.
+
+On Linux see A4, and on macOS A3. The rest of this section is the longer way round on Windows,
+for when the logs hold no token.
 
 The slicer does decrypt the token into memory to sign in, so you can recover it from the running
 process. This is a standard Windows feature and nothing leaves your machine. Credit to

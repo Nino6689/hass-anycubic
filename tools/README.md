@@ -106,7 +106,8 @@ It answers with one of three lines:
 - **Token copied to clipboard** — paste it into Home Assistant using the
   **Slicer** option.
 - **The slicer has encrypted its saved sign-in** — newer slicer builds do this.
-  See *If your slicer config is encrypted* in the main README.
+  Use the debug-log line under *If your slicer config is encrypted* in the main
+  README, or the helper below, which looks in the logs by itself.
 - **No sign-in found** — sign in inside Slicer Next (**Settings → Account**),
   quit it, and run the line again.
 
@@ -135,26 +136,29 @@ refuses, your machine's execution policy disallows local scripts entirely; use
 the one‑liner above instead.
 
 > The macOS instructions above were tested end to end on a real Mac. The Windows
-> steps follow the same reasoning but have **not** been verified on a Windows
-> machine — if they don't work for you, please
+> command lines were confirmed by a user on Windows PowerShell 5.1 with Slicer
+> Next 2.0.0.7. The `.ps1` helper reads the logs the same way but has only been
+> tested with made-up slicer files — if it doesn't work for you, please
 > [open an issue](https://github.com/Nino6689/hass-anycubic/issues) and say
 > what you saw.
 
 > Windows may ask whether you're sure about running a script — that prompt
-> appears for *any* `.ps1` file. This one only reads one file and copies one
-> value, and you can read every line first.
+> appears for *any* `.ps1` file. This one only reads the slicer's files and copies
+> one value, and you can read every line first.
 
 ---
 
 ## "My token is encrypted" (newer Slicer Next)
 
-Recent Slicer Next versions **scramble** the saved token, so the helpers above
-will tell you they can't read it. That's not a fault — Anycubic encrypted it,
-and the key is locked inside the slicer.
+Recent Slicer Next versions **scramble** the saved token. That's not a fault —
+Anycubic encrypted it, and the key is locked inside the slicer.
 
-There's a recovery method (a one‑time memory snapshot of the running slicer) in
-the main [README, "If your slicer config is encrypted"](../README.md#2-get-an-auth-token).
-It's a bit more involved, but still runs entirely on your own PC.
+The slicer does write the token to its own debug log when it starts. Sign in,
+close the slicer, start it again and close it once more; then the Windows `.ps1`
+helper picks it up from there. The one‑line commands for Windows, macOS and
+Linux are in the main
+[README, "If your slicer config is encrypted"](../README.md#2-get-an-auth-token),
+with a longer recovery method for when the logs hold no token.
 
 ---
 
