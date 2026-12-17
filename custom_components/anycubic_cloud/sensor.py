@@ -662,6 +662,12 @@ def _slot_value(box: int, number: int) -> ValueFn:
 
 
 def _slot_attrs(box: int, number: int) -> AttrsFn:
+    """Attributes of the sensor of slot ``number`` (1-4) of unit ``box``.
+
+    ``slot`` is the same N as the key ``ace_slot_N``: 1-8 across both units
+    (Beta 9, B9-A1), unlike ``spool_info``, which counts 1-4 per unit.
+    """
+
     def attrs(c: AnycubicCoordinator) -> dict[str, Any] | None:
         slot = c.printer.ace_slot(box, number)
         if slot is None:
@@ -669,6 +675,7 @@ def _slot_attrs(box: int, number: int) -> AttrsFn:
         full = c.printer.slot_attributes(box, slot, number - 1)
         full.pop("color_group")
         full.pop("icon_type")
+        full["slot"] = box * SLOTS_PER_BOX + number
         return full
 
     return attrs

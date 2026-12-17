@@ -179,14 +179,15 @@ def apply_job(printer: Printer, job: CloudJob | None, detail: JobDetail | None) 
             )
     cloud.failure_reason = job.reason
     new = lan_job_from_cloud(job, detail)
-    figure, from_settings = polled_elapsed(job)
-    new = replace(
-        new,
-        print_time=printer.polled_elapsed_time(new.task_id, figure, from_settings),
+    changes, elapsed = printer.polled_elapsed_time(
+        new.task_id, polled_elapsed(job, printer.clock())
     )
-    printer.state = replace(
-        printer.state, job=merge_cloud_job(printer.state.job, new, polled=True)
+    merged = merge_cloud_job(
+        printer.state.job, replace(new, print_time=elapsed), polled=True
     )
+    if changes and elapsed is None and merged.print_time is not None:
+        merged = replace(merged, print_time=None)  # unknown (D42)
+    printer.state = replace(printer.state, job=merged)
 
 
 def mark_removed(printer: Printer) -> None:

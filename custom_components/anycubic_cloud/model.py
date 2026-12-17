@@ -11,10 +11,11 @@ and lifetime totals. The rules are BEHAVIOUR §1 and §2.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 import re
-from typing import TYPE_CHECKING, Any, Literal
+import time
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 from anycubic_cloud_client import FirmwareProgress
 from anycubic_lan import (
@@ -370,16 +371,59 @@ class PrinterIdentity:
     """The cloud's printer key (cloud MQTT topics); never logged."""
 
 
-def polled_elapsed(job: CloudJob) -> tuple[float | None, bool]:
-    """THE ONE PLACE a polled job record's elapsed minutes are chosen
-    (Beta 8, D39): the printer's last report as the cloud relays it,
+ELAPSED_LIMIT_MARGIN = 3
+"""Minutes added to a job record's age for rounding and for the server's and
+Home Assistant's clocks differing (Beta 9, D42)."""
+
+
+def wall_clock() -> float:
+    """Now, in Unix seconds: the default clock of :class:`Printer`."""
+    return time.time()
+
+
+class PolledElapsed(NamedTuple):
+    """A polled job record's elapsed minutes, as :func:`polled_elapsed` reads them."""
+
+    minutes: float | None
+    from_settings: bool
+    """The figure is the printer's own, ``settings.print_time``."""
+    unknown: bool = False
+    """The record's top-level figure is longer than the job has existed
+    (D42): the job's elapsed time is unknown."""
+
+
+def elapsed_limit(job: CloudJob, now: float) -> int | None:
+    """The most minutes a job record's top-level ``print_time`` may read
+    (Beta 9, D42): the whole minutes from its ``create_time`` to its
+    ``end_time`` (to ``now`` while it has no end, ``end_time`` absent or 0),
+    plus :data:`ELAPSED_LIMIT_MARGIN`. ``None`` (no limit) for a record with
+    no usable ``create_time``.
+    """
+    created = job.create_time
+    if created is None or created <= 0:
+        return None
+    end = job.end_time
+    until = end if end is not None and end > 0 else now
+    return max(0, int((until - created) // 60)) + ELAPSED_LIMIT_MARGIN
+
+
+def polled_elapsed(job: CloudJob, now: float) -> PolledElapsed:
+    """THE ONE PLACE a polled job record's elapsed minutes are chosen.
+
+    Beta 8, D39: the printer's last report as the cloud relays it,
     ``settings.print_time``, in preference to the record's own top-level
-    ``print_time``. The flag says the figure came from ``settings``.
+    ``print_time``. Beta 9, D42: the top-level figure is used only up to
+    :func:`elapsed_limit`; above it the elapsed time is unknown.
+    ``settings.print_time`` is never limited. ``now`` is Unix seconds.
     """
     settings = job.settings
     if settings is not None and settings.print_time is not None:
-        return settings.print_time, True
-    return job.print_time, False
+        return PolledElapsed(settings.print_time, True)
+    figure = job.print_time
+    limit = elapsed_limit(job, now)
+    if figure is not None and limit is not None and figure > limit:
+        return PolledElapsed(None, False, unknown=True)
+    return PolledElapsed(figure, False)
 
 
 def lan_job_from_cloud(job: CloudJob, detail: JobDetail | None) -> Job:
@@ -395,7 +439,7 @@ def lan_job_from_cloud(job: CloudJob, detail: JobDetail | None) -> Job:
         progress=job.progress,
         current_layer=settings.curr_layer if settings else None,
         total_layers=settings.total_layers if settings else None,
-        print_time=polled_elapsed(job)[0],
+        print_time=None,  # chosen by the caller, polled_elapsed() (D39, D42)
         remain_time=job.remain_time,
         supplies_usage=settings.supplies_usage if settings else None,
         pause=bool(job.pause) if job.pause is not None else None,
@@ -570,16 +614,23 @@ class Printer:
     report, or a polled record's ``settings`` (Beta 8, D39). Until the job
     changes, a polled figure moves it only from ``settings`` and forward."""
 
+    clock: Callable[[], float] = field(default=wall_clock, repr=False, compare=False)
+    """Now, in Unix seconds, for a job record's age (D42); tests set it."""
+
     def polled_elapsed_time(
-        self, task_id: int | None, figure: float | None, from_settings: bool
-    ) -> float | None:
-        """The elapsed minutes a polled job record leaves (Beta 8, D39);
-        ``None`` keeps the figure held.
+        self, task_id: int | None, polled: PolledElapsed
+    ) -> tuple[bool, float | None]:
+        """The elapsed minutes a polled job record leaves (Beta 8, D39;
+        Beta 9, D42): ``(False, None)`` keeps the figure held, ``(True, x)``
+        sets it to ``x``, where ``None`` is unknown.
 
         A new job starts from its own figure. Within one job the time never
         goes back, and once the printer has given it (a pushed report or
-        ``settings``) the record's top-level figure no longer counts.
+        ``settings``) the record's top-level figure no longer counts. A
+        top-level figure longer than the job has existed makes the time
+        unknown, which counts as no figure held.
         """
+        figure, from_settings = polled.minutes, polled.from_settings
         previous = self.state.job
         if (
             previous is None
@@ -588,16 +639,20 @@ class Printer:
             or previous.task_id != task_id
         ):
             self.elapsed_task = task_id if from_settings else None
-            return figure
+            return True, figure
         held = previous.print_time
-        if figure is None:
-            return None
         if self.elapsed_task == task_id:
-            return figure if from_settings and (held is None or figure > held) else None
+            if figure is not None and from_settings and (held is None or figure > held):
+                return True, figure
+            return False, None
+        if polled.unknown:
+            return True, None
+        if figure is None:
+            return False, None
         if from_settings:
             self.elapsed_task = task_id  # the printer's own figure from now on
-            return figure
-        return figure if held is None or figure >= held else None
+            return True, figure
+        return (True, figure) if held is None or figure >= held else (False, None)
 
     def pushed_elapsed_time(self, task_id: int | None, figure: float) -> float | None:
         """The elapsed minutes a pushed report of the known job leaves
