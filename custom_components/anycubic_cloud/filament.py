@@ -366,6 +366,17 @@ def attribute_job_to_slots(
                 # only seen drawing from the first, and the black was charged
                 # to the first unit's reels with the rest.
                 shares = _shares_from_pins(shares, pins, measured, set(slot_colours or {}))
+            elif slot_colours is not None:
+                # Nothing settles it, so paint_index stands in for the slot as
+                # it always has -- but only where that is a slot with a reel.
+                # A #51 job listed materials 8 to 12, matched no reel and was
+                # seen drawing from one slot at most: its grams went to slots
+                # that don't exist, and a restart then dropped them. A share
+                # with nowhere honest to go is left uncharged, and a job with
+                # none left is not charged to the loaded slot either.
+                shares = {index: share for index, share in shares.items() if index in slot_colours}
+                if not shares:
+                    return {}
 
     if not shares:
         # Nothing to go on: no breakdown, and no idea which slot was loaded.

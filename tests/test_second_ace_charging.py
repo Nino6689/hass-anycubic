@@ -363,3 +363,57 @@ class TestEveryAceUnitIsReadEachRefresh:
             await self._refresh(mock_entry.runtime_data)
 
         api.refresh_multi_color_boxes.assert_not_awaited()
+
+
+# A later #51 job from 2.9.13-beta.2, signed in through the browser so with no
+# MQTT: five materials listed 8 to 12, none of them a reel's colour exactly,
+# and too little seen while it ran to split it. Its grams went to slots 8-12.
+PAINTS_PAST_THE_SLOTS = [
+    {"filament_used": 7.3, "material_type": "PLA", "paint_color": [251, 250, 246], "paint_index": 8},
+    {"filament_used": 6.74, "material_type": "PLA", "paint_color": [246, 131, 26], "paint_index": 9},
+    {"filament_used": 6.78, "material_type": "PLA", "paint_color": [133, 205, 230], "paint_index": 10},
+    {"filament_used": 15.44, "material_type": "PLA", "paint_color": [0, 159, 215], "paint_index": 11},
+    {"filament_used": 1.71, "material_type": "PLA", "paint_color": [176, 232, 239], "paint_index": 12},
+]
+
+
+class TestTheSlicerNumberingIsOnlyASlotWhereThereIsAReel:
+    def test_materials_numbered_past_the_slots_charge_no_slot(self) -> None:
+        assert _charge(paints=PAINTS_PAST_THE_SLOTS) == {}
+
+    def test_one_slot_seen_does_not_take_the_whole_job(self) -> None:
+        """A multi-colour job seen drawing from one slot is not that slot's alone."""
+        per_slot = attribute_job_to_slots(
+            supplies_usage_mm=USED_MM,
+            paint_infos=PAINTS_PAST_THE_SLOTS,
+            slot_materials=MATERIALS,
+            loaded_slot=4,
+            slot_colours=REELS,
+            fed_mm={"4": 120.0},
+        )
+
+        assert per_slot == {}
+
+    def test_a_number_that_is_a_slot_with_a_reel_still_stands_in(self) -> None:
+        """The old reading by position is kept where it lands on a reel."""
+        paints = [
+            {"filament_used": 3.0, "material_type": "PLA", "paint_color": [1, 2, 3], "paint_index": 1},
+            {"filament_used": 1.0, "material_type": "PLA", "paint_color": [4, 5, 6], "paint_index": 9},
+        ]
+
+        per_slot = _charge(paints=paints)
+
+        assert set(per_slot) == {1}
+        assert _share(per_slot, 1) == pytest.approx(0.75)
+
+    def test_an_empty_slot_takes_nothing(self) -> None:
+        paints = [
+            {"filament_used": 2.0, "material_type": "PLA", "paint_color": [1, 2, 3], "paint_index": 0},
+            {"filament_used": 2.0, "material_type": "PLA", "paint_color": [4, 5, 6], "paint_index": 1},
+        ]
+        reels = {index: colour for index, colour in REELS.items() if index != 1}
+
+        per_slot = _charge(paints=paints, reels=reels)
+
+        assert set(per_slot) == {0}
+        assert _share(per_slot, 0) == pytest.approx(0.5)
