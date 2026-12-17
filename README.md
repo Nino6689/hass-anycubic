@@ -1640,7 +1640,7 @@ It's a separate project with its own home; this section is the short version of 
 
 **Out now on both stores, free** — [Google Play](https://play.google.com/store/apps/details?id=com.nino6689.spooltags)
 and the [App Store](https://apps.apple.com/app/id6797200396). Android 7 or newer; iPhone 7 or newer
-on iOS 13+ (older iPhones cannot write NFC tags).
+on iOS 15+ (older iPhones cannot write NFC tags).
 
 Want fixes before they reach the store? The [TestFlight beta](https://testflight.apple.com/join/3sGsKNSM)
 runs ahead of the release build.
