@@ -782,7 +782,7 @@ class TestTheSecondAceKnowsItsModel:
 
         from helpers import PRINTER_ID, setup_entry
 
-        from custom_components.anycubic_cloud.helpers import build_ace_device_info
+        from custom_components.anycubic_cloud.helpers import build_ace_device_info, device_info_fields
 
         await setup_entry(hass, mock_entry)
         coordinator = mock_entry.runtime_data
@@ -804,4 +804,4 @@ class TestTheSecondAceKnowsItsModel:
         assert printer_dict["attributes"]["secondary_ace_spools"]["box_info"]["model_id"] == 40001
 
         data = {"printers": {PRINTER_ID: printer_dict}, "user_info": {"id": 1}}
-        assert build_ace_device_info(data, PRINTER_ID, secondary=True)["model"] == "ACE Pro"
+        assert device_info_fields(build_ace_device_info(data, PRINTER_ID, secondary=True))["model"] == "ACE Pro"

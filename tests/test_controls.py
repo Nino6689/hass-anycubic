@@ -22,9 +22,10 @@ def _device_id(hass: HomeAssistant) -> str:
     from homeassistant.helpers import device_registry as dr
 
     registry = dr.async_get(hass)
-    for device in registry.devices.values():
-        if any(d == "anycubic_cloud" for d, _ in device.identifiers) and not device.via_device_id:
-            return device.id
+    for entry in hass.config_entries.async_entries("anycubic_cloud"):
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            if any(d == "anycubic_cloud" for d, _ in device.identifiers) and not device.via_device_id:
+                return device.id
     raise AssertionError("no printer device registered")
 
 

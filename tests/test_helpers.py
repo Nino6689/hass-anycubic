@@ -19,6 +19,7 @@ from custom_components.anycubic_cloud.helpers import (
     build_ace_device_info,
     build_color_swatch_data_uri,
     describe_token,
+    device_info_fields,
     extract_panel_card_config,
     get_value_from_dict_if_type,
     remove_quotes_from_string,
@@ -77,30 +78,30 @@ class TestAceDeviceNaming:
         }
 
     def test_primary_ace_is_named_after_its_printer(self) -> None:
-        info = build_ace_device_info(self._data(), PRINTER_ID)
+        info = device_info_fields(build_ace_device_info(self._data(), PRINTER_ID))
 
         assert "Kobra S1" in info["name"]
 
     def test_the_second_ace_is_distinguishable(self) -> None:
-        first = build_ace_device_info(self._data(), PRINTER_ID)
-        second = build_ace_device_info(self._data(), PRINTER_ID, secondary=True)
+        first = device_info_fields(build_ace_device_info(self._data(), PRINTER_ID))
+        second = device_info_fields(build_ace_device_info(self._data(), PRINTER_ID, secondary=True))
 
         assert first["name"] != second["name"]
         assert second["name"].endswith("2")
 
     def test_an_unknown_model_still_gets_a_name(self) -> None:
         """A new ACE model shouldn't produce a nameless device."""
-        info = build_ace_device_info(self._data(model_id=99999), PRINTER_ID)
+        info = device_info_fields(build_ace_device_info(self._data(model_id=99999), PRINTER_ID))
 
         assert info["name"]
 
     def test_a_missing_model_id_still_gets_a_name(self) -> None:
-        info = build_ace_device_info(self._data(model_id=None), PRINTER_ID)
+        info = device_info_fields(build_ace_device_info(self._data(model_id=None), PRINTER_ID))
 
         assert info["name"]
 
     def test_the_ace_2_pro_is_named(self) -> None:
-        info = build_ace_device_info(self._data(model_id=40002), PRINTER_ID)
+        info = device_info_fields(build_ace_device_info(self._data(model_id=40002), PRINTER_ID))
 
         assert info["model"] == "ACE 2 Pro"
         assert info["name"] == "Kobra S1 ACE 2 Pro"
@@ -113,8 +114,8 @@ class TestAceDeviceNaming:
         printer["attributes"]["current_status"] = {"machine_type": 20030}
         printer["attributes"]["secondary_ace_spools"] = {"box_info": {"model_id": 40002}}
 
-        feeder = build_ace_device_info(data, PRINTER_ID)
-        ace = build_ace_device_info(data, PRINTER_ID, secondary=True)
+        feeder = device_info_fields(build_ace_device_info(data, PRINTER_ID))
+        ace = device_info_fields(build_ace_device_info(data, PRINTER_ID, secondary=True))
 
         assert feeder["name"] == "Kobra X Feeder"
         assert feeder["model"] == "Built-in feeder"

@@ -100,7 +100,7 @@ class TestThePrinterIsRegisteredFromADataclass:
         real = coordinator_module.build_printer_device_info
 
         def as_a_dataclass(*args, **kwargs):
-            return _DataclassDeviceInfo(dict(real(*args, **kwargs)))
+            return _DataclassDeviceInfo(helpers.device_info_fields(real(*args, **kwargs)))
 
         with patch.object(coordinator_module, "build_printer_device_info", side_effect=as_a_dataclass):
             await setup_entry(hass, mock_entry)
