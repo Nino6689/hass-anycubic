@@ -104,6 +104,62 @@ class TestFeedingSlotAcrossUnits:
         assert _feeding_slot_index(self._printer(0, 1)) is None
 
 
+class TestFeedingSlotFromTheCloudsBoxes:
+    """The real printer object, built from the #51 printer list rows.
+
+    An ACE 2 Pro marks every slot holding a reel with status 5. Up to
+    2.9.13-beta.3 the library took that as "this slot is loaded" when a box
+    said -1, so the idle first unit read as feeding from its first reel: with
+    the second feeding, both units seemed loaded and nothing was charged, and
+    between colours the first unit's reel was. The 18 December test print
+    charged slots 1 and 2 most of the orange that ACE 2 slot 1 fed.
+    """
+
+    @staticmethod
+    def _printer(first_loaded, second_loaded):
+        from anycubic_cloud_api.data_models.printer import AnycubicPrinter
+
+        def box(box_id, loaded_slot):
+            return {
+                "id": box_id,
+                "loaded_slot": loaded_slot,
+                "status": 2 if loaded_slot >= 0 else 1,
+                "temp": 22,
+                "slots": [
+                    {
+                        "index": i,
+                        "sku": "",
+                        "type": "PLA High Speed",
+                        "color": SLOT_COLOURS_51[box_id * 4 + i],
+                        "status": 5,
+                        "edit_status": 0,
+                    }
+                    for i in range(4)
+                ],
+            }
+
+        return AnycubicPrinter(
+            api_parent=MagicMock(),
+            machine_type=20028,
+            machine_name="Kobra 4",
+            id=1,
+            multi_color_box=[box(0, first_loaded), box(1, second_loaded)],
+            ignore_init_errors=True,
+        )
+
+    def test_the_second_unit_feeding_is_seen(self) -> None:
+        assert _feeding_slot_index(self._printer(-1, 0)) == 4
+        assert _feeding_slot_index(self._printer(-1, 1)) == 5
+
+    def test_the_first_unit_feeding_is_seen(self) -> None:
+        # The 18 December mid-print file: the first unit on its slot 2.
+        assert _feeding_slot_index(self._printer(1, -1)) == 1
+
+    def test_neither_feeding_charges_no_reel(self) -> None:
+        """Between colours, not the first unit's first reel."""
+        assert _feeding_slot_index(self._printer(-1, -1)) is None
+
+
 class TestSlotsAcrossUnits:
     @staticmethod
     def _printer(primary, secondary):

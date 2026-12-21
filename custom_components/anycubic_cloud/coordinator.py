@@ -180,7 +180,8 @@ PRINTER_NOT_IN_CLOUD = (
     "is expected -- enable the local connection in this integration's options. "
     "Note that LAN Mode removes the printer from your Anycubic account, and "
     "neither switching LAN Mode off nor a power cycle brings it back: it has to "
-    "be added again in the Anycubic app. ({})"
+    "be added again in the Anycubic app. A printer added again gets a new id, "
+    "so then pick it again here: Reconfigure, then Change Printer(s). ({})"
 )
 
 # Kept apart from the message above on purpose. The cloud answering "no such
