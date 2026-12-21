@@ -1982,7 +1982,11 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             printer_device = dev_reg.async_get_or_create(
                 config_entry_id=self.entry.entry_id,
-                **printer_device_info.as_dict(),
+                **(
+                    printer_device_info.as_dict()
+                    if hasattr(printer_device_info, "as_dict")
+                    else printer_device_info
+                ),
             )
             self._printer_device_map[printer_device.id] = printer_id
 
