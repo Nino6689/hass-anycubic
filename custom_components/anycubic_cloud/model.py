@@ -1261,7 +1261,8 @@ class Printer:
         The slot the printer's last feed report named wins (D10, D13; see
         :func:`box_and_slot_for_feed`) until the box reports a new one of
         its own. First ACE only: when ``loaded_slot`` reads -1, the slot
-        whose own status is 5 is taken instead (B15). The second ACE has no
+        whose own status is 5 is taken instead (B15), within the limits of
+        :meth:`_status_loaded_slot` (Beta 10, D43). The second ACE has no
         fallback.
         """
         box = self.ace_box(index)
@@ -1270,10 +1271,30 @@ class Printer:
         key = self._box_key(box)
         if key is not None and key in self.fed_slots:
             return self.fed_slots[key]
-        if index == 0:
-            return box.loaded_slot
         raw = box.loaded_slot_raw
-        return raw if raw is not None and raw >= 0 else None
+        if raw is not None and raw >= 0:
+            return raw
+        return self._status_loaded_slot(box) if index == 0 else None
+
+    def _status_loaded_slot(self, box: AceBox) -> int | None:
+        """The B15 fallback for a box whose own ``loaded_slot`` reads -1.
+
+        On an ACE 2 Pro every slot holding a reel reads status 5, feeding or
+        not, so a status-5 slot names the feeding slot only when it is the
+        box's one slot in status 5, and only while no other unit of the
+        printer reports its own ``loaded_slot``: every unit feeds the one
+        nozzle (Beta 10, D43).
+        """
+        for other in self.state.ace_boxes:
+            raw = other.loaded_slot_raw
+            if other is not box and raw is not None and raw >= 0:
+                return None
+        loaded = [
+            slot.index if slot.index is not None else position
+            for position, slot in enumerate(box.slots)
+            if slot.status == SLOT_STATUS_LOADED
+        ]
+        return loaded[0] if len(loaded) == 1 else None
 
     def _box_key(self, box: AceBox) -> int | None:
         if box.id is not None:
