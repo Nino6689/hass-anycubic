@@ -36,8 +36,7 @@ def _query(*lights: tuple[int, int]) -> dict:
         "state": "done",
         "data": {
             "lights": [
-                {"type": light_type, "status": status, "brightness": 100 if status else 0}
-                for light_type, status in lights
+                {"type": light_type, "status": status, "brightness": 100 if status else 0} for light_type, status in lights
             ]
         },
     }
@@ -53,9 +52,7 @@ def _control(light_type: int, status: int) -> dict:
 
 
 def _report(printer: AnycubicPrinter, payload: dict) -> None:
-    printer.process_mqtt_update(
-        "anycubic/printer/light", AnycubicConsumableData(json.loads(json.dumps(payload)))
-    )
+    printer.process_mqtt_update("anycubic/printer/light", AnycubicConsumableData(json.loads(json.dumps(payload))))
 
 
 # The head light on and the camera light off, as in a Kobra X's diagnostics.
@@ -80,17 +77,13 @@ def fresh_printer_each_fetch(mock_api):
 
 
 class TestAKobraX:
-    async def test_it_gets_a_camera_light_and_keeps_its_printer_light(
-        self, hass: HomeAssistant, mock_entry, mock_api
-    ) -> None:
+    async def test_it_gets_a_camera_light_and_keeps_its_printer_light(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
         await _setup_with(hass, mock_entry, KOBRA_X_LIGHTS)
 
         assert hass.states.get(PRINTER_LIGHT).state == "on"  # type 1, the head light
         assert hass.states.get(CAMERA_LIGHT).state == "off"  # type 3
 
-    async def test_each_light_follows_its_own_reports(
-        self, hass: HomeAssistant, mock_entry, mock_api
-    ) -> None:
+    async def test_each_light_follows_its_own_reports(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
         coordinator = await _setup_with(hass, mock_entry, KOBRA_X_LIGHTS)
         printer = coordinator.get_printer_for_id(PRINTER_ID)
 
@@ -123,16 +116,12 @@ class TestAKobraX:
         coordinator = await _setup_with(hass, mock_entry, KOBRA_X_LIGHTS)
 
         with patch.object(coordinator, "set_printer_light", AsyncMock()) as set_light:
-            await hass.services.async_call(
-                "light", service, {"entity_id": entity_id}, blocking=True
-            )
+            await hass.services.async_call("light", service, {"entity_id": entity_id}, blocking=True)
 
         assert set_light.await_args.kwargs["light_type"] == light_type
         assert set_light.await_args.kwargs["light_on"] is (service == "turn_on")
 
-    async def test_the_order_names_the_camera_light(
-        self, hass: HomeAssistant, mock_entry, mock_api
-    ) -> None:
+    async def test_the_order_names_the_camera_light(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
         coordinator = await _setup_with(hass, mock_entry, KOBRA_X_LIGHTS)
 
         with (
@@ -193,15 +182,11 @@ class TestPrintersWithOneLight:
         assert hass.states.get(CAMERA_LIGHT) is None
 
         with patch.object(coordinator, "set_printer_light", AsyncMock()) as set_light:
-            await hass.services.async_call(
-                "light", "turn_off", {"entity_id": PRINTER_LIGHT}, blocking=True
-            )
+            await hass.services.async_call("light", "turn_off", {"entity_id": PRINTER_LIGHT}, blocking=True)
 
         assert set_light.await_args.kwargs["light_type"] is None
 
-    async def test_no_light_reported_means_no_camera_light(
-        self, hass: HomeAssistant, mock_entry, mock_api
-    ) -> None:
+    async def test_no_light_reported_means_no_camera_light(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
         await _setup(hass, mock_entry)
 
         assert hass.states.get(CAMERA_LIGHT) is None
