@@ -7,7 +7,7 @@ is not that it produces output -- it's that nothing identifying survives.
 from __future__ import annotations
 
 import json
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from helpers import PRINTER_ID
@@ -220,3 +220,117 @@ class TestReportedLeaks:
         tag = result["capabilities"][0]["printer_id"]
         assert tag.startswith("**REDACTED_")
         assert result["printer_info"]["data"][0]["id"] == tag
+
+
+class TestTheFilamentEstimateIsInTheDownload:
+    """What a job charged to the wrong reel can be explained from (#51).
+
+    Which unit said it had a slot loaded, whose word that was, and how much
+    the job was seen drawing from each slot: none of it is in the cloud's
+    records, and the first two-unit report came down to guessing without it.
+    """
+
+    @pytest.fixture
+    def api(self, mock_api_two_ace):
+        api, printer = mock_api_two_ace
+        api.get_user_info = AsyncMock(return_value={"data": {"id": 999}})
+        api.list_my_printers = AsyncMock(return_value={"data": [{"id": PRINTER_ID}]})
+        api.list_all_projects = AsyncMock(return_value={"data": []})
+        return api, printer
+
+    async def _download(self, hass, entry, api, printer) -> dict:
+        api.printer_info_for_id = AsyncMock(return_value=printer)
+        await _setup(hass, entry)
+        api.printer_info_for_id = AsyncMock(return_value={"data": {"id": PRINTER_ID}})
+        return await async_get_config_entry_diagnostics(hass, entry)
+
+    async def test_each_units_loaded_slot_and_whose_word_it_is(self, hass: HomeAssistant, mock_entry, api) -> None:
+        mock, printer = api
+        printer.multi_color_box[1].set_slot_loaded(2)
+
+        result = await self._download(hass, mock_entry, mock, printer)
+
+        block = result["filament"][0]
+        assert block["ace_units"][1] == {"loaded_slot": 2, "loaded_slot_from_printer": True}
+        assert block["ace_units"][0]["loaded_slot_from_printer"] is False
+        assert block["feeding_slot_now"] in (None, 6)
+        assert block["mqtt_connected"] is False
+
+    async def test_what_the_running_job_was_seen_drawing(self, hass: HomeAssistant, mock_entry, api) -> None:
+        mock, printer = api
+        mock.printer_info_for_id = AsyncMock(return_value=printer)
+        await _setup(hass, mock_entry)
+        coordinator = mock_entry.runtime_data
+        state = coordinator._filament.setdefault("printers", {}).setdefault(str(PRINTER_ID), {})
+        state["feeding_slot"] = 5
+        state["feeding_mm"] = {"5": 1200.0, "2": 300.0}
+        state["charged_job_ids"] = [101, 102, 103]
+        coordinator._filament_slot_state(PRINTER_ID, 5)["filament_used_g"] = 14.9
+        mock.printer_info_for_id = AsyncMock(return_value={"data": {"id": PRINTER_ID}})
+
+        result = await async_get_config_entry_diagnostics(hass, mock_entry)
+
+        block = result["filament"][0]
+        assert block["job_feeding_slot"] == 5
+        assert block["job_feeding_mm"] == {"5": 1200.0, "2": 300.0}
+        assert block["slots"]["5"]["filament_used_g"] == 14.9
+        # Jobs are counted, never named.
+        assert block["jobs_charged"] == 3
+        assert "101" not in json.dumps(result["filament"])
+
+    async def test_the_printer_is_tagged_like_every_other_block(self, hass: HomeAssistant, mock_entry, api) -> None:
+        mock, printer = api
+
+        result = await self._download(hass, mock_entry, mock, printer)
+
+        assert result["filament"][0]["printer_id"] == result["capabilities"][0]["printer_id"]
+        assert str(PRINTER_ID) not in json.dumps(result["filament"])
+
+    async def test_it_is_there_when_the_cloud_is_not(self, hass: HomeAssistant, mock_entry, api) -> None:
+        mock, printer = api
+        mock.printer_info_for_id = AsyncMock(return_value=printer)
+        await _setup(hass, mock_entry)
+        mock.get_user_info = AsyncMock(side_effect=RuntimeError("printer has gone local"))
+
+        result = await async_get_config_entry_diagnostics(hass, mock_entry)
+
+        assert "cloud_unavailable" in result
+        assert result["filament"][0]["ace_units"]
+
+    async def test_a_store_that_cannot_be_read_costs_only_its_own_block(self, hass: HomeAssistant, mock_entry, api) -> None:
+        mock, printer = api
+        mock.printer_info_for_id = AsyncMock(return_value=printer)
+        await _setup(hass, mock_entry)
+        mock.printer_info_for_id = AsyncMock(return_value={"data": {"id": PRINTER_ID}})
+
+        with patch.object(type(mock_entry.runtime_data), "filament_diagnostics", side_effect=KeyError("slots")):
+            result = await async_get_config_entry_diagnostics(hass, mock_entry)
+
+        assert result["filament"] == [{"detail": "filament state could not be read: KeyError"}]
+        assert result["capabilities"]
+
+    async def test_a_slot_that_is_not_a_record_is_passed_over(self, hass: HomeAssistant, mock_entry, api) -> None:
+        mock, printer = api
+        mock.printer_info_for_id = AsyncMock(return_value=printer)
+        await _setup(hass, mock_entry)
+        mock_entry.runtime_data._filament = {
+            "printers": {str(PRINTER_ID): {"slots": {"0": "x", "1": {"filament_used_g": 3.5}, "2": None}}}
+        }
+
+        block = mock_entry.runtime_data.filament_diagnostics()[0]
+
+        assert list(block["slots"]) == ["1"]
+        assert block["slots"]["1"]["filament_used_g"] == 3.5
+
+    @pytest.mark.parametrize("ledger", [None, "x", {"printers": None}, {"printers": {str(PRINTER_ID): "x"}}])
+    async def test_an_odd_store_reads_as_an_empty_one(self, hass: HomeAssistant, mock_entry, api, ledger) -> None:
+        mock, printer = api
+        mock.printer_info_for_id = AsyncMock(return_value=printer)
+        await _setup(hass, mock_entry)
+        mock_entry.runtime_data._filament = ledger
+
+        block = mock_entry.runtime_data.filament_diagnostics()[0]
+
+        assert block["slots"] == {}
+        assert block["job_feeding_mm"] == {}
+        assert block["jobs_charged"] == 0

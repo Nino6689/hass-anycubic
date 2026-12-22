@@ -263,8 +263,32 @@
       "ace_slot_4_feed": {
         "name": "ACE Slot 4 einziehen"
       },
+      "ace_slot_5_feed": {
+        "name": "ACE Slot 5 einziehen"
+      },
+      "ace_slot_6_feed": {
+        "name": "ACE Slot 6 einziehen"
+      },
+      "ace_slot_7_feed": {
+        "name": "ACE Slot 7 einziehen"
+      },
+      "ace_slot_8_feed": {
+        "name": "ACE Slot 8 einziehen"
+      },
       "ace_slot_4_reset_spool": {
         "name": "ACE Slot 4 Spule zurücksetzen"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "ACE Slot 5 Spule zurücksetzen"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "ACE Slot 6 Spule zurücksetzen"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "ACE Slot 7 Spule zurücksetzen"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "ACE Slot 8 Spule zurücksetzen"
       },
       "axis_home_all": {
         "name": "Alle Achsen referenzieren"
@@ -417,14 +441,62 @@
       "ace_slot_4": {
         "name": "ACE-Fach 4"
       },
+      "ace_slot_5": {
+        "name": "ACE-Fach 5"
+      },
+      "ace_slot_6": {
+        "name": "ACE-Fach 6"
+      },
+      "ace_slot_7": {
+        "name": "ACE-Fach 7"
+      },
+      "ace_slot_8": {
+        "name": "ACE-Fach 8"
+      },
       "ace_slot_4_filament_remaining": {
         "name": "ACE Slot 4 Filament verbleibend"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "ACE Slot 5 Filament verbleibend"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "ACE Slot 6 Filament verbleibend"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "ACE Slot 7 Filament verbleibend"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "ACE Slot 8 Filament verbleibend"
       },
       "ace_slot_4_filament_remaining_percent": {
         "name": "ACE Slot 4 Filament verbleibend %"
       },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "ACE Slot 5 Filament verbleibend %"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "ACE Slot 6 Filament verbleibend %"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "ACE Slot 7 Filament verbleibend %"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "ACE Slot 8 Filament verbleibend %"
+      },
       "ace_slot_4_filament_used": {
         "name": "ACE Slot 4 Filament verbraucht"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "ACE Slot 5 Filament verbraucht"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "ACE Slot 6 Filament verbraucht"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "ACE Slot 7 Filament verbraucht"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "ACE Slot 8 Filament verbraucht"
       },
       "ace_spools": {
         "name": "ACE-Spulen"
@@ -689,8 +761,32 @@
       "ace_slot_4_spool_price": {
         "name": "ACE Slot 4 Spulenpreis pro kg"
       },
+      "ace_slot_5_spool_price": {
+        "name": "ACE Slot 5 Spulenpreis pro kg"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "ACE Slot 6 Spulenpreis pro kg"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "ACE Slot 7 Spulenpreis pro kg"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "ACE Slot 8 Spulenpreis pro kg"
+      },
       "ace_slot_4_spool_weight": {
         "name": "ACE Slot 4 Spulengewicht"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "ACE Slot 5 Spulengewicht"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "ACE Slot 6 Spulengewicht"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "ACE Slot 7 Spulengewicht"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "ACE Slot 8 Spulengewicht"
       },
       "drying_set_duration": {
         "name": "Trocknungsdauer"

@@ -6,16 +6,21 @@ import binascii
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from enum import IntEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import aiohttp
 from anycubic_cloud_api import AnycubicAPI
 from anycubic_cloud_api.const.enums import AnycubicPrinterMaterialType
 from anycubic_cloud_api.models.auth import AnycubicAuthMode
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+from homeassistant.helpers.device_registry import (
+    CONNECTION_NETWORK_MAC,
+    DeviceInfo,
+    DeviceRegistry,
+)
 from homeassistant.helpers.storage import Store
 
 from .const import (
@@ -35,6 +40,73 @@ from .const import (
 if TYPE_CHECKING:
     from .coordinator import AnycubicCloudDataUpdateCoordinator
     from .entity import AnycubicCloudEntityDescription
+
+
+# Home Assistant 2026.8 names a device's parent by its id, and from 2026.11 a
+# device info is a dataclass rather than a dict. The old forms still work but
+# are logged as deprecated (#54), and the minimum supported release has only
+# the old ones, so each use asks which it has.
+VIA_DEVICE_ID_SUPPORTED = "via_device_id" in getattr(DeviceInfo, "__annotations__", {})
+
+
+def device_info_fields(device_info: DeviceInfo) -> dict[str, Any]:
+    """A device info's fields, to hand to the device registry by name."""
+    as_dict = getattr(device_info, "as_dict", None)
+
+    if callable(as_dict):
+        return dict(as_dict())
+
+    return dict(cast("dict[str, Any]", device_info))
+
+
+def mac_is_on_a_device_of(
+    dev_reg: DeviceRegistry,
+    mac: str,
+    entry_ids: list[str],
+) -> bool:
+    """Whether a device of one of these config entries carries this MAC.
+
+    Since Home Assistant 2026.8 a connection is unique only within a config
+    entry, so the registry is asked entry by entry. Before that, one device
+    holds the connection and lists the entries it belongs to.
+    """
+    connection = (CONNECTION_NETWORK_MAC, mac)
+    by_connection = getattr(dev_reg, "async_get_device_by_connection", None)
+
+    if callable(by_connection):
+        return any(
+            by_connection(connection, entry_id) is not None for entry_id in entry_ids
+        )
+
+    device = dev_reg.async_get_device(connections={connection})
+
+    return device is not None and any(
+        entry_id in device.config_entries for entry_id in entry_ids
+    )
+
+
+def remove_device_from_entry(
+    dev_reg: DeviceRegistry,
+    device_id: str,
+    entry_id: str,
+) -> None:
+    """Take a device this config entry no longer has out of the registry.
+
+    Since Home Assistant 2026.8 a device belongs to one config entry, so it
+    is removed outright. Before that it could be shared, and is only
+    detached from this entry; the registry deletes it when none is left.
+    """
+    device = dev_reg.async_get(device_id)
+
+    if device is None:
+        # Already gone, as an accessory is once its printer has been removed.
+        return
+
+    if hasattr(device, "config_entry_id"):
+        dev_reg.async_remove_device(device_id)
+        return
+
+    dev_reg.async_update_device(device_id, remove_config_entry_id=entry_id)
 
 
 class AnycubicMQTTConnectMode(IntEnum):
@@ -71,11 +143,16 @@ def build_ace_device_info(
     coordinator_data: dict[str, Any],
     printer_id: int,
     secondary: bool = False,
+    via_device_id: str | None = None,
 ) -> DeviceInfo:
     """An ACE is a physically separate unit, so give it its own device.
 
     A printer can have two of them, and keeping every spool, drying and fan
     entity under the printer made the device page hard to read.
+
+    ``via_device_id`` is the printer's device, where it is known. It names
+    the parent on a Home Assistant that takes one; without it, or on an
+    older release, the parent is named by its identifier as before.
     """
     printer_data = coordinator_data['printers'][printer_id]['states']
     printer_attrs = coordinator_data['printers'][printer_id]['attributes']
@@ -104,13 +181,23 @@ def build_ace_device_info(
         if secondary and machine_type not in PRINTERS_WITH_OWN_FEEDER:
             name = f"{name} 2"
 
-    return DeviceInfo(
+    parent: dict[str, Any] = (
+        {"via_device_id": via_device_id}
+        if via_device_id and VIA_DEVICE_ID_SUPPORTED
+        else {"via_device": (DOMAIN, f"{user_data['id']}-{printer_data['id']}")}
+    )
+
+    # Which of the two the parent is named by is only known at run time, so
+    # the info is built through a plain callable rather than checked by key.
+    device_info: Callable[..., DeviceInfo] = DeviceInfo
+
+    return device_info(
         identifiers={(DOMAIN, f"{user_data['id']}-{printer_data['id']}-ace{box_index}")},
         manufacturer=MANUFACTURER,
         model=model,
         name=name,
         sw_version=printer_data.get(f"{prefix}multi_color_box_fw_version"),
-        via_device=(DOMAIN, f"{user_data['id']}-{printer_data['id']}"),
+        **parent,
     )
 
 

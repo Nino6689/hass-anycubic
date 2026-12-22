@@ -12,6 +12,7 @@ import base64
 import json
 import ssl
 import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -148,6 +149,18 @@ class TestDynamicDevices:
         assert coordinator._anycubic_printers == {}
 
 
+def _registry_of_shared_devices() -> MagicMock:
+    """A device registry as it was before Home Assistant 2026.8.
+
+    A device there has no single owning entry, so one this entry no longer
+    has is detached from it rather than removed. The registry of 2026.8 on
+    is covered in test_device_registry_compat.
+    """
+    dev_reg = MagicMock()
+    dev_reg.async_get = MagicMock(side_effect=lambda device_id: SimpleNamespace(id=device_id))
+    return dev_reg
+
+
 class TestStaleDevices:
     """Deselected printers shouldn't leave orphaned devices behind."""
 
@@ -159,7 +172,7 @@ class TestStaleDevices:
         accessory = MagicMock(id="ace_dev", via_device_id="printer_dev", name="ACE Pro")
         orphan = MagicMock(id="old_dev", via_device_id=None, name="Old Printer")
 
-        dev_reg = MagicMock()
+        dev_reg = _registry_of_shared_devices()
         with patch(
             "custom_components.anycubic_cloud.coordinator.dr.async_entries_for_config_entry",
             return_value=[current, accessory, orphan],
@@ -175,7 +188,7 @@ class TestStaleDevices:
 
         accessory = MagicMock(id="ace_dev", via_device_id="gone_printer", name="ACE Pro")
 
-        dev_reg = MagicMock()
+        dev_reg = _registry_of_shared_devices()
         with patch(
             "custom_components.anycubic_cloud.coordinator.dr.async_entries_for_config_entry",
             return_value=[accessory],
@@ -769,7 +782,7 @@ class TestTheSecondAceKnowsItsModel:
 
         from helpers import PRINTER_ID, setup_entry
 
-        from custom_components.anycubic_cloud.helpers import build_ace_device_info
+        from custom_components.anycubic_cloud.helpers import build_ace_device_info, device_info_fields
 
         await setup_entry(hass, mock_entry)
         coordinator = mock_entry.runtime_data
@@ -791,4 +804,4 @@ class TestTheSecondAceKnowsItsModel:
         assert printer_dict["attributes"]["secondary_ace_spools"]["box_info"]["model_id"] == 40001
 
         data = {"printers": {PRINTER_ID: printer_dict}, "user_info": {"id": 1}}
-        assert build_ace_device_info(data, PRINTER_ID, secondary=True)["model"] == "ACE Pro"
+        assert device_info_fields(build_ace_device_info(data, PRINTER_ID, secondary=True))["model"] == "ACE Pro"

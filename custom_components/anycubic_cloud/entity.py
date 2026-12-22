@@ -66,12 +66,14 @@ class AnycubicCloudEntity(CoordinatorEntity[AnycubicCloudDataUpdateCoordinator],
             self._attr_device_info: DeviceInfo = build_ace_device_info(
                 coordinator.data,
                 self._printer_id,
+                via_device_id=coordinator.device_id_for_printer(self._printer_id),
             )
         elif entity_type in ACE_SECONDARY_ENTITY_TYPES:
             self._attr_device_info = build_ace_device_info(
                 coordinator.data,
                 self._printer_id,
                 secondary=True,
+                via_device_id=coordinator.device_id_for_printer(self._printer_id),
             )
         else:
             self._attr_device_info = build_printer_device_info(

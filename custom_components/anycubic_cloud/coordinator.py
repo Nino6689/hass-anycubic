@@ -55,6 +55,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .config_flow import region_from_entry_data
 from .const import (
     ACE_SLOT_COUNT,
+    ACE_TOTAL_SLOTS,
     API_SETUP_RETRIES,
     API_SETUP_RETRY_INTERVAL_SECONDS,
     ATTR_AXIS_STEP,
@@ -154,12 +155,14 @@ from .helpers import (
     check_descriptor_state_drying_unavailable,
     check_descriptor_status_not_fdm,
     check_descriptor_status_not_lcd,
+    device_info_fields,
     file_count,
     get_drying_preset_from_entry_options,
     printer_attributes_for_key,
     printer_state_connected_ace_units,
     printer_state_for_key,
     printer_state_supports_ace,
+    remove_device_from_entry,
     safe_external_shelves,
     state_string_active,
     token_expiry_timestamp,
@@ -177,7 +180,8 @@ PRINTER_NOT_IN_CLOUD = (
     "is expected -- enable the local connection in this integration's options. "
     "Note that LAN Mode removes the printer from your Anycubic account, and "
     "neither switching LAN Mode off nor a power cycle brings it back: it has to "
-    "be added again in the Anycubic app. ({})"
+    "be added again in the Anycubic app. A printer added again gets a new id, "
+    "so then pick it again here: Reconfigure, then Change Printer(s). ({})"
 )
 
 # Kept apart from the message above on purpose. The cloud answering "no such
@@ -208,6 +212,82 @@ def _as_slot_index(value: Any) -> int | None:
         return None
 
     return value if value >= 0 else None
+
+
+def _all_ace_spools(printer: AnycubicPrinter) -> list[dict[str, Any] | None]:
+    """Every ACE slot the printer reports, indexed by its number across units.
+
+    The first unit's slots are 0-3 and the second's 4-7, so slot 5 on the
+    device page is index 4 here. A printer with one unit gets its own list
+    back unchanged; with two, a short first list is padded so the second
+    unit's slots never slide down into the first's numbers (#51).
+    """
+    primary: list[dict[str, Any] | None] = list(
+        printer.primary_multi_color_box_spool_info_object or []
+    )[:ACE_SLOT_COUNT]
+    secondary: list[dict[str, Any] | None] = list(
+        printer.secondary_multi_color_box_spool_info_object or []
+    )[:ACE_SLOT_COUNT]
+
+    if not secondary:
+        return primary
+
+    return primary + [None] * (ACE_SLOT_COUNT - len(primary)) + secondary
+
+
+def _feeding_slot_index(printer: AnycubicPrinter) -> int | None:
+    """The slot feeding the printer right now, numbered across both units.
+
+    Each unit reports its own loaded slot. With two, the one feeding is the
+    one that reports a slot at all: the #51 diagnostics, taken mid-print from
+    the second unit, show the first at -1. Should both ever report one, there
+    is no saying which is feeding, and a wrong answer charges the wrong reel.
+    """
+    primary = _as_slot_index(printer.primary_multi_color_box_loaded_slot)
+    secondary = _as_slot_index(printer.secondary_multi_color_box_loaded_slot)
+
+    if secondary is None:
+        return primary
+
+    if primary is None:
+        return ACE_SLOT_COUNT + secondary
+
+    return None
+
+
+def _drop_stray_slot_charges(filament: dict[str, Any]) -> None:
+    """Forget grams charged to slot numbers no reel was ever seen in.
+
+    Up to 2.9.12 a multi-colour job whose colours matched no slot was split
+    by the slicer's own numbering, which runs past four on a two-unit
+    printer: the #51 jobs list materials 1, 3 and 5. Those grams landed on
+    slots that had no entity -- and slots 5-8 are now the second unit's, so
+    left alone they would show on its reels as filament they never gave.
+
+    A slot that has seen a reel carries its signature, and one someone set a
+    weight or price for carries that; only what has neither is dropped.
+    """
+    for printer_state in (filament.get("printers") or {}).values():
+        if not isinstance(printer_state, dict):
+            continue
+        slots = printer_state.get("slots")
+        if not isinstance(slots, dict):
+            continue
+        for key in list(slots):
+            state = slots[key]
+            try:
+                index = int(key)
+            except (TypeError, ValueError):
+                continue
+            if (
+                index >= ACE_SLOT_COUNT
+                and isinstance(state, dict)
+                and not state.get(ATTR_SPOOL_SIGNATURE)
+                and not state.get(ATTR_SPOOL_PRICE_PER_KG)
+                and state.get(ATTR_SPOOL_WEIGHT_G, DEFAULT_SPOOL_WEIGHT_G)
+                == DEFAULT_SPOOL_WEIGHT_G
+            ):
+                del slots[key]
 
 
 def _real_job_id(value: Any) -> int | None:
@@ -443,6 +523,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _build_printer_dict(self, printer: AnycubicPrinter) -> dict[str, Any]:
         primary_ace_spool_info = printer.primary_multi_color_box_spool_info_object
         secondary_ace_spool_info = printer.secondary_multi_color_box_spool_info_object
+        all_ace_spools = _all_ace_spools(printer)
 
         file_list_local = printer.local_file_list_object
         file_list_udisk = printer.udisk_file_list_object
@@ -614,12 +695,13 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Per-slot spool entities. The material type and colour already arrive
         # with every ACE report; previously they were only reachable by digging
-        # through the `ace_spools` attribute blob.
-        for slot_num in range(1, ACE_SLOT_COUNT + 1):
+        # through the `ace_spools` attribute blob. Slots 5-8 are the second
+        # unit's, which had none of these (#51).
+        for slot_num in range(1, ACE_TOTAL_SLOTS + 1):
             spool = None
 
-            if primary_ace_spool_info and len(primary_ace_spool_info) >= slot_num:
-                spool = primary_ace_spool_info[slot_num - 1]
+            if len(all_ace_spools) >= slot_num:
+                spool = all_ace_spools[slot_num - 1]
 
             # The ACE keeps reporting the last material, colour and SKU it saw
             # in a slot long after the reel has been taken out, so an empty
@@ -652,7 +734,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 round(used, 1) if spool else None
             )
 
-        states.update(self._forecast_states(printer, primary_ace_spool_info))
+        states.update(self._forecast_states(printer, all_ace_spools))
         states.update(self._totals_states(printer))
         states.update(self._energy_states(printer, states.get("last_job_cost")))
 
@@ -690,10 +772,11 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "consumables_percent": spool.get("consumables_percent"),
                 }
                 for slot_num, spool in (
-                    (n, primary_ace_spool_info[n - 1])
-                    for n in range(1, ACE_SLOT_COUNT + 1)
-                    if primary_ace_spool_info and len(primary_ace_spool_info) >= n
+                    (n, all_ace_spools[n - 1])
+                    for n in range(1, ACE_TOTAL_SLOTS + 1)
+                    if len(all_ace_spools) >= n
                 )
+                if spool
             },
             "secondary_ace_spools": {
                 "spool_info": secondary_ace_spool_info,
@@ -1982,7 +2065,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             printer_device = dev_reg.async_get_or_create(
                 config_entry_id=self.entry.entry_id,
-                **printer_device_info,
+                **device_info_fields(printer_device_info),
             )
             self._printer_device_map[printer_device.id] = printer_id
 
@@ -2010,9 +2093,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 continue
 
             LOGGER.debug("Removing stale Anycubic device: %s", device.name)
-            dev_reg.async_update_device(
-                device.id, remove_config_entry_id=self.entry.entry_id
-            )
+            remove_device_from_entry(dev_reg, device.id, self.entry.entry_id)
 
     async def _check_or_save_tokens(self) -> None:
         success = await self.anycubic_api.check_api_tokens()
@@ -2071,6 +2152,55 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
 
     # ------------------------------------------------------------------ filament
+
+    def filament_diagnostics(self) -> list[dict[str, Any]]:
+        """What the filament estimate holds for each printer, for a bug report.
+
+        A job charged to the wrong reel can only be explained by what was
+        seen while it ran: which unit said it had a slot loaded, whose word
+        that was, and how much the job was watched drawing from each slot.
+        None of that is in the cloud's records, and the #51 report came down
+        to guessing for the lack of it. Nothing here names anyone: reels are
+        described by material, colour and SKU, jobs only counted.
+        """
+        ledger = (self._filament.get("printers") or {}) if isinstance(self._filament, dict) else {}
+        report = []
+
+        for printer_id, printer in self._anycubic_printers.items():
+            state = ledger.get(str(printer_id))
+            state = state if isinstance(state, dict) else {}
+            slots = state.get("slots")
+
+            report.append({
+                "printer_id": printer_id,
+                "mqtt_connected": bool(self._anycubic_api and self._anycubic_api.mqtt_is_started),
+                "ace_units": [
+                    {
+                        "loaded_slot": box.loaded_slot,
+                        "loaded_slot_from_printer": bool(
+                            getattr(box, "loaded_slot_from_printer", False)
+                        ),
+                    }
+                    for box in (printer.multi_color_box or [])
+                ],
+                "feeding_slot_now": _feeding_slot_index(printer),
+                "job_in_progress": bool(printer.latest_project_print_in_progress),
+                "job_filament_used_mm": printer.latest_project_supplies_usage,
+                "job_feeding_slot": state.get(ATTR_FEEDING_SLOT),
+                "job_feeding_mm": dict(state.get(ATTR_FEEDING_MM) or {}),
+                "jobs_charged": len(state.get(ATTR_CHARGED_JOB_IDS) or []),
+                "slots": {
+                    str(key): {
+                        ATTR_FILAMENT_USED_G: slot.get(ATTR_FILAMENT_USED_G),
+                        ATTR_SPOOL_WEIGHT_G: slot.get(ATTR_SPOOL_WEIGHT_G),
+                        ATTR_SPOOL_SIGNATURE: slot.get(ATTR_SPOOL_SIGNATURE),
+                    }
+                    for key, slot in (slots.items() if isinstance(slots, dict) else ())
+                    if isinstance(slot, dict)
+                },
+            })
+
+        return report
 
     def _filament_slot_state(self, printer_id: int, slot_index: int) -> dict[str, Any]:
         """Stored estimate for one slot, defaulted if it has never been seen."""
@@ -2131,7 +2261,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _forecast_states(
         self,
         printer: AnycubicPrinter,
-        spool_info: list[dict[str, Any]] | None,
+        spool_info: list[dict[str, Any] | None] | None,
     ) -> dict[str, Any]:
         """Will the loaded reel see this print out?
 
@@ -2152,7 +2282,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not printer.latest_project_print_in_progress:
             return blank
 
-        slot_index = _as_slot_index(printer.primary_multi_color_box_loaded_slot)
+        slot_index = _feeding_slot_index(printer)
 
         if slot_index is None:
             slot_index = _as_slot_index(
@@ -2348,6 +2478,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_load_filament(self) -> None:
         stored = await async_filament_store(self.hass, self.entry.entry_id).async_load()
         self._filament = stored or {}
+        _drop_stray_slot_charges(self._filament)
 
     # -------------------------------------------------------- capabilities
 
@@ -2421,7 +2552,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         Two reels that are genuinely identical are indistinguishable to the
         printer and so share one entry; the reset button covers that case.
         """
-        spools = printer.primary_multi_color_box_spool_info_object or []
+        spools = _all_ace_spools(printer)
         known = self._filament.setdefault("spools", {})
         seen = [(i, spool_signature(spool)) for i, spool in enumerate(spools)]
 
@@ -2531,9 +2662,11 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._remember_charged_job(printer_state, job_id)
                 return True
 
-        spools = printer.primary_multi_color_box_spool_info_object or []
+        spools = _all_ace_spools(printer)
         materials = {
-            index: spool.get("material_type") for index, spool in enumerate(spools)
+            index: spool.get("material_type")
+            for index, spool in enumerate(spools)
+            if spool
         }
 
         # The slot that fed the job, as seen while it ran. By the time a job
@@ -2543,7 +2676,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         loaded_slot = printer_state.get(ATTR_FEEDING_SLOT)
 
         if loaded_slot is None or loaded_slot < 0:
-            loaded_slot = printer.primary_multi_color_box_loaded_slot
+            loaded_slot = _feeding_slot_index(printer)
 
         per_slot = attribute_job_to_slots(
             supplies_usage_mm=usage_mm,
@@ -2553,8 +2686,9 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             slot_colours={
                 index: spool.get("color")
                 for index, spool in enumerate(spools)
-                if spool.get("edit_status") != SPOOL_EDIT_STATUS_EMPTY
+                if spool and spool.get("edit_status") != SPOOL_EDIT_STATUS_EMPTY
             },
+            fed_mm=printer_state.get(ATTR_FEEDING_MM),
         )
 
         # Record the job either way, so an unattributable one isn't retried
@@ -2846,7 +2980,7 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._feeding_seen.pop(printer.id, None)
             return False
 
-        slot = printer.primary_multi_color_box_loaded_slot
+        slot = _feeding_slot_index(printer)
         used = printer.latest_project_supplies_usage
         used = float(used) if isinstance(used, (int, float)) else None
         before = self._feeding_seen.get(printer.id)
@@ -2956,6 +3090,8 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             for printer in self._anycubic_printers.values():
                 await printer.update_info_from_api(True)
 
+            await self._async_refresh_every_ace_unit()
+
             self._failed_updates = 0
             self._cloud_update_failed = False
 
@@ -2996,6 +3132,34 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_state_update = int(time.time())
 
         return True
+
+    async def _async_refresh_every_ace_unit(self) -> None:
+        """Read every ACE unit of a printer that has more than one.
+
+        The cloud's record of a printer names its first unit alone; the
+        account's printer list names them all. So a second unit was known
+        only from an MQTT report: missing altogether where MQTT is not used,
+        and where it is, never refreshed between reports. A print fed from
+        it was seen drawing from no slot, and its grams went to the first
+        unit's reels or to none (#51).
+
+        One request more a refresh, and only for a printer whose record
+        gives a second unit away. It adds to the refresh and must never fail
+        it: the first unit and everything else are already in hand.
+        """
+        printers = [
+            printer
+            for printer in self._anycubic_printers.values()
+            if getattr(printer, "declares_several_ace_units", False) is True
+        ]
+
+        if not printers:
+            return
+
+        try:
+            await self.anycubic_api.refresh_multi_color_boxes(printers)
+        except Exception as error:  # noqa: BLE001 - optional, tried again next refresh
+            LOGGER.debug("Could not read every ACE unit from the printer list: %s", error)
 
     def _request_ace_info_once(self) -> None:
         """Ask each printer with an ACE for its full box report, once per connection.
@@ -3050,6 +3214,14 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return None
 
         return self._anycubic_printers.get(int(printer_id))
+
+    def device_id_for_printer(self, printer_id: int) -> str | None:
+        """The device registry's id for a printer, once it is registered."""
+        for device_id, known_printer_id in (self._printer_device_map or {}).items():
+            if str(known_printer_id) == str(printer_id):
+                return device_id
+
+        return None
 
     def get_printer_for_device_id(
         self,
@@ -3200,15 +3372,19 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if not printer.axis_is_moving and not printer.is_busy:
                 return
 
-    async def async_feed_filament(self, printer_id: int, slot_index: int) -> None:
-        """Feed the reel in one slot through to the hotend."""
+    async def async_feed_filament(
+        self, printer_id: int, slot_index: int, box_id: int = 0
+    ) -> None:
+        """Feed the reel in one slot of one ACE unit through to the hotend."""
         printer = self.get_printer_for_id(printer_id)
 
         if printer is None:
             raise HomeAssistantError("The printer is not available.")
 
         try:
-            await printer.multi_color_box_feed_filament(slot_index=slot_index)
+            await printer.multi_color_box_feed_filament(
+                slot_index=slot_index, box_id=box_id
+            )
         except Exception as error:
             raise HomeAssistantError(error) from error
 
@@ -3269,8 +3445,8 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """The material in the slot currently feeding, if any is.
 
         ``box_id`` picks the ACE unit. The feeding slot remembered across a
-        print belongs to the first unit, so the second only has its own report
-        to go on.
+        print is numbered across both units (5-8 are the second's), so it
+        only stands in for the unit it belongs to.
         """
         printer = self.get_printer_for_id(printer_id)
 
@@ -3284,10 +3460,12 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             spools = printer.primary_multi_color_box_spool_info_object or []
             slot = _as_slot_index(printer.primary_multi_color_box_loaded_slot)
 
-            if slot is None:
-                slot = _as_slot_index(
-                    self._printer_filament_state(printer_id).get(ATTR_FEEDING_SLOT)
-                )
+        if slot is None:
+            remembered = _as_slot_index(
+                self._printer_filament_state(printer_id).get(ATTR_FEEDING_SLOT)
+            )
+            if remembered is not None and remembered // ACE_SLOT_COUNT == box_id:
+                slot = remembered % ACE_SLOT_COUNT
 
         # Nothing loaded: fall back to whatever the first occupied slot holds,
         # which is what someone drying a spool is most likely reaching for.

@@ -22,9 +22,10 @@ def _device_id(hass: HomeAssistant) -> str:
     from homeassistant.helpers import device_registry as dr
 
     registry = dr.async_get(hass)
-    for device in registry.devices.values():
-        if any(d == "anycubic_cloud" for d, _ in device.identifiers) and not device.via_device_id:
-            return device.id
+    for entry in hass.config_entries.async_entries("anycubic_cloud"):
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            if any(d == "anycubic_cloud" for d, _ in device.identifiers) and not device.via_device_id:
+                return device.id
     raise AssertionError("no printer device registered")
 
 
@@ -546,7 +547,8 @@ class TestFeedAndRetract:
         with patch.object(type(printer), "multi_color_box_feed_filament", called):
             await hass.services.async_call("button", "press", {"entity_id": entity_id}, blocking=True)
 
-        called.assert_awaited_once_with(slot_index=1), "slot 2 is index 1"
+        # box_id 0 is what the API made of its default -1 all along.
+        called.assert_awaited_once_with(slot_index=1, box_id=0), "slot 2 is index 1 on the first unit"
 
     async def test_retracting(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
         await setup_entry(hass, mock_entry)

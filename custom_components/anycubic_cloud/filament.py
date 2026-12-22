@@ -120,6 +120,34 @@ def slot_shares(paint_infos: list[dict[str, Any]] | None) -> dict[int, float]:
     return {index: value / total for index, value in weights.items()}
 
 
+def fed_shares(fed_mm: dict[Any, Any] | None) -> dict[int, float]:
+    """How a job's filament divided between slots, as watched while it ran.
+
+    Each rise in the printer's filament used is credited to the slot feeding
+    at the time, so this is measured rather than read off the slicer -- but
+    sampled once a refresh, so it is approximate where colours change often.
+    """
+    if not isinstance(fed_mm, dict):
+        return {}
+
+    weights: dict[int, float] = {}
+
+    for key, value in fed_mm.items():
+        try:
+            index = int(key)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 and index >= 0:
+            weights[index] = weights.get(index, 0.0) + float(value)
+
+    total = sum(weights.values())
+
+    if total <= 0:
+        return {}
+
+    return {index: value / total for index, value in weights.items()}
+
+
 def _same_colour(a: Any, b: Any) -> bool:
     if not isinstance(a, (list, tuple)) or not isinstance(b, (list, tuple)):
         return False
@@ -128,11 +156,36 @@ def _same_colour(a: Any, b: Any) -> bool:
     return [int(x) for x in a[:3]] == [int(x) for x in b[:3]]
 
 
+def _material_family(material: Any) -> str:
+    """The plastic a material name starts with: "PLA High Speed" is PLA."""
+    name = str(material).strip(" ;").upper()
+    return re.split(r"[\s+\-_/]", name, maxsplit=1)[0]
+
+
 def _same_material(a: Any, b: Any) -> bool:
-    """Both named and equal, ignoring case and the stray ';' some reports carry."""
+    """Both named and of one family, ignoring case and a stray ';'.
+
+    The slicer names the plastic and the ACE names the product: a job asks
+    for "PLA" and the reel that fed it reads "PLA High Speed" (#51). Held to
+    the full name, no colour on such a reel ever matched its slot.
+    """
     if not a or not b:
         return True
-    return str(a).strip(" ;").upper() == str(b).strip(" ;").upper()
+    return _material_family(a) == _material_family(b)
+
+
+def _slots_holding(
+    entry: dict[str, Any],
+    slot_colours: dict[int, Any],
+    slot_materials: dict[int, str | None],
+) -> list[int]:
+    """The slots whose reel is one of a job's materials, by colour and plastic."""
+    return [
+        slot
+        for slot, colour in slot_colours.items()
+        if _same_colour(colour, entry.get("paint_color"))
+        and _same_material(slot_materials.get(slot), entry.get("material_type"))
+    ]
 
 
 def map_paints_to_slots(
@@ -166,12 +219,7 @@ def map_paints_to_slots(
         if not isinstance(index, int) or not isinstance(used, (int, float)) or used <= 0:
             continue
 
-        candidates = [
-            slot
-            for slot, colour in slot_colours.items()
-            if _same_colour(colour, entry.get("paint_color"))
-            and _same_material(materials.get(slot), entry.get("material_type"))
-        ]
+        candidates = _slots_holding(entry, slot_colours, materials)
         if len(candidates) > 1 and index in candidates:
             # Two reels of the same colour: the slicer's order is the tiebreak.
             candidates = [index]
@@ -185,17 +233,96 @@ def map_paints_to_slots(
     return mapping
 
 
+def pin_paints_to_slots(
+    paint_infos: list[dict[str, Any]] | None,
+    slot_colours: dict[int, Any] | None,
+    slot_materials: dict[int, str | None] | None = None,
+) -> dict[int, int]:
+    """The materials of a job that sit on exactly one reel, and which.
+
+    ``map_paints_to_slots`` is all or nothing: one colour that matches no
+    reel and it has no answer for any of them. But a job whose black is the
+    very colour one reel reads as was fed its black from that reel, whatever
+    its white turned out to be. Returns ``{paint_index: slot_index}`` for
+    just those; two materials that point at one slot settle neither.
+    """
+    if not paint_infos or not slot_colours:
+        return {}
+
+    materials = slot_materials or {}
+    pins: dict[int, int] = {}
+
+    for entry in paint_infos:
+        if not isinstance(entry, dict):
+            continue
+        index = entry.get("paint_index")
+        used = entry.get("filament_used")
+        if not isinstance(index, int) or not isinstance(used, (int, float)) or used <= 0:
+            continue
+
+        candidates = _slots_holding(entry, slot_colours, materials)
+        if len(candidates) == 1:
+            pins[index] = candidates[0]
+
+    claimed = list(pins.values())
+
+    return {index: slot for index, slot in pins.items() if claimed.count(slot) == 1}
+
+
+def _shares_from_pins(
+    shares: dict[int, float],
+    pins: dict[int, int],
+    measured: dict[int, float],
+    slots_with_reels: set[int],
+) -> dict[int, float]:
+    """Split a job between the reels some of its colours are certain of.
+
+    Each pinned material goes to its reel at the slicer's share. What is
+    left is divided between the other slots the job was seen drawing from,
+    in the proportions it was seen. With nothing seen for the rest, the
+    slicer's own numbering stands in as it always has, but only where that
+    is a slot with a reel in it that no pinned material has taken; a share
+    with nowhere honest to go is left uncharged.
+    """
+    result = {slot: shares[index] for index, slot in pins.items() if index in shares}
+    taken = set(pins.values())
+    rest = {index: share for index, share in shares.items() if index not in pins}
+    rest_total = sum(rest.values())
+
+    if rest_total <= 0:
+        return result
+
+    others = {slot: share for slot, share in measured.items() if slot not in taken}
+    others_total = sum(others.values())
+
+    if others_total > 0:
+        for slot, share in others.items():
+            result[slot] = result.get(slot, 0.0) + rest_total * share / others_total
+        return result
+
+    for index, share in rest.items():
+        if index in slots_with_reels and index not in taken:
+            result[index] = result.get(index, 0.0) + share
+
+    return result
+
+
 def attribute_job_to_slots(
     supplies_usage_mm: float | None,
     paint_infos: list[dict[str, Any]] | None,
     slot_materials: dict[int, str | None] | None = None,
     loaded_slot: int | None = None,
     slot_colours: dict[int, Any] | None = None,
+    fed_mm: dict[Any, Any] | None = None,
 ) -> dict[int, float]:
     """Split one job's real filament use between the slots that supplied it.
 
     Returns grams per slot index. An empty result means the job could not be
     attributed -- better to record nothing than to charge it to the wrong spool.
+
+    ``fed_mm`` is what the job was seen drawing from each slot while it ran
+    (see ``fed_shares``). It settles a multi-colour job whose colours match no
+    slot exactly.
     """
     if not supplies_usage_mm or supplies_usage_mm <= 0:
         return {}
@@ -219,6 +346,37 @@ def attribute_job_to_slots(
         mapping = map_paints_to_slots(paint_infos, slot_colours, materials)
         if mapping is not None:
             shares = {mapping[index]: share for index, share in shares.items() if index in mapping}
+        else:
+            measured = fed_shares(fed_mm)
+            pins = pin_paints_to_slots(paint_infos, slot_colours, materials)
+
+            if len(measured) > 1 and set(pins.values()) <= set(measured):
+                # The slicer's colours are the file's, not the reels': a
+                # Kobra 4 job asked for (255, 255, 0) from a reel the ACE
+                # reads as (253, 219, 39), so nothing matched. And its list
+                # runs past four on a two-unit printer (#51), so paint_index
+                # is no slot at all. What the job was seen drawing from each
+                # slot is the real split. One slot seen is not a split of a
+                # multi-colour job -- a short print between refreshes -- so
+                # that falls through as before.
+                shares = measured
+            elif pins:
+                # A colour that sits on exactly one reel came from it, seen
+                # or not. A #51 job drew its black from the second unit, was
+                # only seen drawing from the first, and the black was charged
+                # to the first unit's reels with the rest.
+                shares = _shares_from_pins(shares, pins, measured, set(slot_colours or {}))
+            elif slot_colours is not None:
+                # Nothing settles it, so paint_index stands in for the slot as
+                # it always has -- but only where that is a slot with a reel.
+                # A #51 job listed materials 8 to 12, matched no reel and was
+                # seen drawing from one slot at most: its grams went to slots
+                # that don't exist, and a restart then dropped them. A share
+                # with nowhere honest to go is left uncharged, and a job with
+                # none left is not charged to the loaded slot either.
+                shares = {index: share for index, share in shares.items() if index in slot_colours}
+                if not shares:
+                    return {}
 
     if not shares:
         # Nothing to go on: no breakdown, and no idea which slot was loaded.

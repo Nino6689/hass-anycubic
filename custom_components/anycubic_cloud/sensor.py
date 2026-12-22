@@ -27,6 +27,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     ACE_SLOT_COUNT,
+    ACE_TOTAL_SLOTS,
     ENTITY_ID_ACE_SLOT_,
     UNIT_LAYERS,
     PrinterEntityType,
@@ -52,6 +53,67 @@ class AnycubicSensorEntityDescription(
 ):
     """Describes Anycubic Cloud sensor entity."""
     not_measured: bool = False
+
+
+def _ace_slot_sensor_types(
+    slot_numbers: range, entity_type: PrinterEntityType
+) -> list[AnycubicSensorEntityDescription]:
+    """The per-slot sensors, for one ACE unit's slots.
+
+    The second unit's are slots 5-8 and live on its own device (#51).
+    """
+    return [
+        *[
+            AnycubicSensorEntityDescription(
+                key=f"ace_slot_{slot_num}",
+                translation_key=f"ace_slot_{slot_num}",
+                printer_entity_type=entity_type,
+                not_measured=True,
+            )
+            for slot_num in slot_numbers
+        ],
+        # Estimated, not measured: the ACE has no sensor for how full a spool is,
+        # so these are derived from what the printer reports it has extruded.
+        *[
+            AnycubicSensorEntityDescription(
+                key=f"ace_slot_{slot_num}_filament_remaining",
+                translation_key=f"ace_slot_{slot_num}_filament_remaining",
+                printer_entity_type=entity_type,
+                native_unit_of_measurement=UnitOfMass.GRAMS,
+                device_class=SensorDeviceClass.WEIGHT,
+                suggested_display_precision=0,
+                entity_registry_enabled_default=False,
+            )
+            for slot_num in slot_numbers
+        ],
+        # The grams charged to the reel in a slot so far. Steps once when a job
+        # finishes, and drops back when the slot gets a different reel -- which
+        # total-increasing statistics read as a meter reset, as they should.
+        *[
+            AnycubicSensorEntityDescription(
+                key=f"ace_slot_{slot_num}_filament_used",
+                translation_key=f"ace_slot_{slot_num}_filament_used",
+                printer_entity_type=entity_type,
+                native_unit_of_measurement=UnitOfMass.GRAMS,
+                device_class=SensorDeviceClass.WEIGHT,
+                state_class=SensorStateClass.TOTAL_INCREASING,
+                suggested_display_precision=1,
+                entity_registry_enabled_default=False,
+            )
+            for slot_num in slot_numbers
+        ],
+        *[
+            AnycubicSensorEntityDescription(
+                key=f"ace_slot_{slot_num}_filament_remaining_percent",
+                translation_key=f"ace_slot_{slot_num}_filament_remaining_percent",
+                printer_entity_type=entity_type,
+                native_unit_of_measurement=PERCENTAGE,
+                suggested_display_precision=0,
+                entity_registry_enabled_default=False,
+            )
+            for slot_num in slot_numbers
+        ],
+    ]
 
 
 PRIMARY_MULTI_COLOR_BOX_SENSOR_TYPES: list[AnycubicSensorEntityDescription] = list([
@@ -131,56 +193,7 @@ PRIMARY_MULTI_COLOR_BOX_SENSOR_TYPES: list[AnycubicSensorEntityDescription] = li
         printer_entity_type=PrinterEntityType.ACE_PRIMARY,
         not_measured=True,
     ),
-    *[
-        AnycubicSensorEntityDescription(
-            key=f"ace_slot_{slot_num}",
-            translation_key=f"ace_slot_{slot_num}",
-            printer_entity_type=PrinterEntityType.ACE_PRIMARY,
-            not_measured=True,
-        )
-        for slot_num in range(1, ACE_SLOT_COUNT + 1)
-    ],
-    # Estimated, not measured: the ACE has no sensor for how full a spool is,
-    # so these are derived from what the printer reports it has extruded.
-    *[
-        AnycubicSensorEntityDescription(
-            key=f"ace_slot_{slot_num}_filament_remaining",
-            translation_key=f"ace_slot_{slot_num}_filament_remaining",
-            printer_entity_type=PrinterEntityType.ACE_PRIMARY,
-            native_unit_of_measurement=UnitOfMass.GRAMS,
-            device_class=SensorDeviceClass.WEIGHT,
-            suggested_display_precision=0,
-            entity_registry_enabled_default=False,
-        )
-        for slot_num in range(1, ACE_SLOT_COUNT + 1)
-    ],
-    # The grams charged to the reel in a slot so far. Steps once when a job
-    # finishes, and drops back when the slot gets a different reel -- which
-    # total-increasing statistics read as a meter reset, as they should.
-    *[
-        AnycubicSensorEntityDescription(
-            key=f"ace_slot_{slot_num}_filament_used",
-            translation_key=f"ace_slot_{slot_num}_filament_used",
-            printer_entity_type=PrinterEntityType.ACE_PRIMARY,
-            native_unit_of_measurement=UnitOfMass.GRAMS,
-            device_class=SensorDeviceClass.WEIGHT,
-            state_class=SensorStateClass.TOTAL_INCREASING,
-            suggested_display_precision=1,
-            entity_registry_enabled_default=False,
-        )
-        for slot_num in range(1, ACE_SLOT_COUNT + 1)
-    ],
-    *[
-        AnycubicSensorEntityDescription(
-            key=f"ace_slot_{slot_num}_filament_remaining_percent",
-            translation_key=f"ace_slot_{slot_num}_filament_remaining_percent",
-            printer_entity_type=PrinterEntityType.ACE_PRIMARY,
-            native_unit_of_measurement=PERCENTAGE,
-            suggested_display_precision=0,
-            entity_registry_enabled_default=False,
-        )
-        for slot_num in range(1, ACE_SLOT_COUNT + 1)
-    ],
+    *_ace_slot_sensor_types(range(1, ACE_SLOT_COUNT + 1), PrinterEntityType.ACE_PRIMARY),
 ])
 
 
@@ -226,6 +239,9 @@ SECONDARY_MULTI_COLOR_BOX_SENSOR_TYPES: list[AnycubicSensorEntityDescription] = 
         key="secondary_dry_status_remaining_time",
         translation_key="secondary_dry_status_remaining_time",
         printer_entity_type=PrinterEntityType.ACE_SECONDARY,
+    ),
+    *_ace_slot_sensor_types(
+        range(ACE_SLOT_COUNT + 1, ACE_TOTAL_SLOTS + 1), PrinterEntityType.ACE_SECONDARY
     ),
 ])
 

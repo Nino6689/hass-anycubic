@@ -263,8 +263,32 @@
       "ace_slot_4_feed": {
         "name": "ACE alimenter l'emplacement 4"
       },
+      "ace_slot_5_feed": {
+        "name": "ACE alimenter l'emplacement 5"
+      },
+      "ace_slot_6_feed": {
+        "name": "ACE alimenter l'emplacement 6"
+      },
+      "ace_slot_7_feed": {
+        "name": "ACE alimenter l'emplacement 7"
+      },
+      "ace_slot_8_feed": {
+        "name": "ACE alimenter l'emplacement 8"
+      },
       "ace_slot_4_reset_spool": {
         "name": "ACE réinitialiser la bobine de l'emplacement 4"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "ACE réinitialiser la bobine de l'emplacement 5"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "ACE réinitialiser la bobine de l'emplacement 6"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "ACE réinitialiser la bobine de l'emplacement 7"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "ACE réinitialiser la bobine de l'emplacement 8"
       },
       "axis_home_all": {
         "name": "Origine de tous les axes"
@@ -417,14 +441,62 @@
       "ace_slot_4": {
         "name": "Emplacement ACE 4"
       },
+      "ace_slot_5": {
+        "name": "Emplacement ACE 5"
+      },
+      "ace_slot_6": {
+        "name": "Emplacement ACE 6"
+      },
+      "ace_slot_7": {
+        "name": "Emplacement ACE 7"
+      },
+      "ace_slot_8": {
+        "name": "Emplacement ACE 8"
+      },
       "ace_slot_4_filament_remaining": {
         "name": "Filament restant dans l'emplacement ACE 4"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "Filament restant dans l'emplacement ACE 5"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "Filament restant dans l'emplacement ACE 6"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "Filament restant dans l'emplacement ACE 7"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "Filament restant dans l'emplacement ACE 8"
       },
       "ace_slot_4_filament_remaining_percent": {
         "name": "Pourcentage de filament restant dans l'emplacement ACE 4"
       },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "Pourcentage de filament restant dans l'emplacement ACE 5"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "Pourcentage de filament restant dans l'emplacement ACE 6"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "Pourcentage de filament restant dans l'emplacement ACE 7"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "Pourcentage de filament restant dans l'emplacement ACE 8"
+      },
       "ace_slot_4_filament_used": {
         "name": "Filament utilisé dans l'emplacement ACE 4"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "Filament utilisé dans l'emplacement ACE 5"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "Filament utilisé dans l'emplacement ACE 6"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "Filament utilisé dans l'emplacement ACE 7"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "Filament utilisé dans l'emplacement ACE 8"
       },
       "ace_spools": {
         "name": "Bobines ACE"
@@ -689,8 +761,32 @@
       "ace_slot_4_spool_price": {
         "name": "Prix au kg de la bobine de l'emplacement ACE 4"
       },
+      "ace_slot_5_spool_price": {
+        "name": "Prix au kg de la bobine de l'emplacement ACE 5"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "Prix au kg de la bobine de l'emplacement ACE 6"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "Prix au kg de la bobine de l'emplacement ACE 7"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "Prix au kg de la bobine de l'emplacement ACE 8"
+      },
       "ace_slot_4_spool_weight": {
         "name": "Poids de la bobine de l'emplacement ACE 4"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "Poids de la bobine de l'emplacement ACE 5"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "Poids de la bobine de l'emplacement ACE 6"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "Poids de la bobine de l'emplacement ACE 7"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "Poids de la bobine de l'emplacement ACE 8"
       },
       "drying_set_duration": {
         "name": "Durée de séchage"
