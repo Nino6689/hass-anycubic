@@ -250,11 +250,12 @@ integration it already has, not a new one. Concretely:
 **🧪 Confirmed by owners** — reports from people running the hardware, in their words:
 
 <!-- TESTED-PRINTERS:START -->
-| Printer | Unit | Connection | Confirmed working | Report |
-| --- | --- | --- | --- | --- |
-| Kobra S1 | ACE Pro | Both | Temperatures and job progress, Every ACE slot, with material and colour, Filament remaining +5 more | [#16](https://github.com/Nino6689/hass-anycubic/discussions/16) |
-| Kobra S1 Max | ACE 2 Pro | Cloud | Temperatures and job progress | [#18](https://github.com/Nino6689/hass-anycubic/discussions/18) |
-| Kobra X | ACE (model 40002) | Local only, no Anycubic account | Temperatures and job progress, Every ACE slot, with material and colour, Filament remaining +2 more | [#19](https://github.com/Nino6689/hass-anycubic/discussions/19) |
+| Printer | Unit | Connection | Version | Confirmed working | Report |
+| --- | --- | --- | --- | --- | --- |
+| Kobra S1 | ACE2 Pro | LAN mode (including KX Bridge) | 2.x | Temperatures and job progress, Every ACE slot, with material and colour, Filament remaining +4 more | [#53](https://github.com/Nino6689/hass-anycubic/discussions/53) |
+| Kobra S1 | ACE Pro | Both | 2.x | Temperatures and job progress, Every ACE slot, with material and colour, Filament remaining +5 more | [#16](https://github.com/Nino6689/hass-anycubic/discussions/16) |
+| Kobra S1 Max | ACE 2 Pro | Cloud | 2.x | Temperatures and job progress | [#18](https://github.com/Nino6689/hass-anycubic/discussions/18) |
+| Kobra X | ACE (model 40002) | Local only, no Anycubic account | 2.x | Temperatures and job progress, Every ACE slot, with material and colour, Filament remaining +2 more | [#19](https://github.com/Nino6689/hass-anycubic/discussions/19) |
 <!-- TESTED-PRINTERS:END -->
 
 **Ran it on your printer?** [Post a report](https://github.com/Nino6689/hass-anycubic/discussions)

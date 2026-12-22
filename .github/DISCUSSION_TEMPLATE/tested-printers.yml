@@ -13,6 +13,17 @@ body:
         from these answers, so consistent ones can be read automatically.
 
   - type: dropdown
+    id: line
+    attributes:
+      label: Which version
+      description: The 3.0 beta is the rewrite being tested before it becomes the normal release.
+      options:
+        - 2.x
+        - 3.0 beta
+    validations:
+      required: true
+
+  - type: dropdown
     id: model
     attributes:
       label: Printer model
