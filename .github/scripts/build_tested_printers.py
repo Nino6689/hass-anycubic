@@ -163,7 +163,9 @@ def main() -> int:
                     file=sys.stderr,
                 )
                 continue
+            line = answer(body, "Which version")
             reports.append({
+                "line": "3.0 beta" if line.startswith("3.0") else "2.x",
                 "model": model,
                 "ace": clean(answer(body, "Multi-colour unit"), 20),
                 "connection": clean(answer(body, "How is it connected?"), 32),
@@ -184,12 +186,14 @@ def main() -> int:
         return 0
 
     if reports:
-        rows = ["| Printer | Unit | Connection | Confirmed working | Report |",
-                "| --- | --- | --- | --- | --- |"]
-        for r in sorted(reports, key=lambda x: x["model"]):
+        # A report from before the "Which version" question has no answer
+        # there; those were all made on 2.x.
+        rows = ["| Printer | Unit | Connection | Version | Confirmed working | Report |",
+                "| --- | --- | --- | --- | --- | --- |"]
+        for r in sorted(reports, key=lambda x: (x["model"], x["line"])):
             rows.append(
-                f"| {r['model']} | {r['ace']} | {r['connection']} | {join_ticked(r['works'])} "
-                f"| [#{r['number']}]({r['url']}) |"
+                f"| {r['model']} | {r['ace']} | {r['connection']} | {r['line']} "
+                f"| {join_ticked(r['works'])} | [#{r['number']}]({r['url']}) |"
             )
         table = "\n".join(rows)
         summary = f"{len(reports)} report{'s' if len(reports) != 1 else ''}"
