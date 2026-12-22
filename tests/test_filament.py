@@ -1893,14 +1893,31 @@ class TestMultiColourJobsFindTheirSlots:
         assert set(grams) == {2, 0}
         assert grams[2] == pytest.approx(grams[0] * 3, rel=0.01)
 
-    def test_an_unmatched_colour_keeps_the_old_reading(self) -> None:
-        paints = self._paints((0, [1, 2, 3], 30.0, "PLA"), (1, [255, 0, 0], 10.0, "PLA"))
+    def test_no_colour_matching_keeps_the_old_reading(self) -> None:
+        paints = self._paints((0, [1, 2, 3], 30.0, "PLA"), (1, [4, 5, 6], 10.0, "PLA"))
 
         grams = attribute_job_to_slots(
             supplies_usage_mm=13400, paint_infos=paints, slot_materials=self.MATERIALS, slot_colours=self.SLOTS
         )
 
         assert set(grams) == {0, 1}
+
+    def test_a_colour_on_one_reel_is_charged_there_whatever_the_rest_did(self) -> None:
+        """Red is in slot 1 and nowhere else, so that is where the red came from.
+
+        Read by the slicer's order it went to slot 2, a blue reel, and the
+        unmatched material was charged to the red one. That material now has
+        nowhere honest to go, so it is left uncharged (#51).
+        """
+        paints = self._paints((0, [1, 2, 3], 30.0, "PLA"), (1, [255, 0, 0], 10.0, "PLA"))
+
+        grams = attribute_job_to_slots(
+            supplies_usage_mm=13400, paint_infos=paints, slot_materials=self.MATERIALS, slot_colours=self.SLOTS
+        )
+
+        assert set(grams) == {0}
+        whole = attribute_job_to_slots(supplies_usage_mm=13400, paint_infos=None, loaded_slot=0)[0]
+        assert grams[0] == pytest.approx(whole * 0.25, rel=0.01)
 
     def test_a_material_mismatch_is_not_a_match(self) -> None:
         # Black is in slot 4, but it's PETG and the job wants black PLA.

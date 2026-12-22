@@ -7,6 +7,7 @@ Assistant plugin twice and its caplog fixture then recurses.
 
 from __future__ import annotations
 
+import copy
 import json
 import pathlib
 from unittest.mock import MagicMock
@@ -19,6 +20,29 @@ FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "printer_kobra_s1.json"
 PRINTER_ID = 12345678
 # Valid JWT shape with a far-future exp, so token-expiry repairs stay quiet.
 TEST_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjQ4ODM5NjgwMDB9.sig"
+
+
+def _slot(index: int, colour: list[int], material: str = "PLA High Speed") -> dict:
+    return {
+        "index": index,
+        "sku": "",
+        "type": material,
+        "color": colour,
+        "status": 5,
+        "edit_status": 1,
+        "color_group": [[*colour, 255]],
+        "icon_type": 0,
+        "consumables_percent": 100,
+    }
+
+
+# The second ACE 2 Pro on the Kobra 4 in #51, as its diagnostics report it.
+SECOND_ACE_SLOTS = [
+    _slot(0, [255, 115, 56]),
+    _slot(1, [33, 39, 33]),
+    _slot(2, [253, 219, 39]),
+    _slot(3, [61, 178, 78]),
+]
 
 
 def build_printer(ace_units: int = 1) -> AnycubicPrinter:
@@ -39,6 +63,10 @@ def build_printer(ace_units: int = 1) -> AnycubicPrinter:
         # second pass every test -- which is exactly what happened before this
         # line said so.
         data = dict(data, multi_color_box=[dict(first, id=index, loaded_slot=index) for index in range(ace_units)])
+        # The second unit holds different reels, for the same reason: slots
+        # 5-8 that mirror 1-4 would hide a reading taken from the wrong box.
+        # These are the second ACE 2 Pro's own slots from the #51 diagnostics.
+        data["multi_color_box"][1]["slots"] = copy.deepcopy(SECOND_ACE_SLOTS)
     return AnycubicPrinter(
         api_parent=MagicMock(),
         machine_type=data["machine_type"],

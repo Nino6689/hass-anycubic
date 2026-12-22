@@ -419,6 +419,12 @@ class TestLocalSetupNeedsNoAccount:
     credential for a printer they could have talked to directly.
     """
 
+    @pytest.fixture(autouse=True)
+    def _entry_is_not_started(self):
+        """The form is what is tested; a started entry would dial the address."""
+        with patch("custom_components.anycubic_cloud.async_setup_entry", return_value=True):
+            yield
+
     def _broker(self):
         broker = MagicMock()
         broker.device_id = "778899"

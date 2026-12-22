@@ -62,6 +62,7 @@ def mock_api_two_ace():
     api = MagicMock()
     api.check_api_tokens = AsyncMock(return_value=True)
     api.printer_info_for_id = AsyncMock(return_value=printer)
+    api.refresh_multi_color_boxes = AsyncMock(return_value=0)
     api.get_auth_config_dict = MagicMock(return_value={})
     api.anycubic_auth.api_user_id = 999
     api.mqtt_is_started = False
