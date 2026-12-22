@@ -1,0 +1,1784 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Home Assistant 应如何连接打印机？",
+        "menu_options": {
+          "cloud": "通过我的 Anycubic 账户",
+          "local": "直接在我的网络中（LAN Mode）"
+        }
+      },
+      "cloud": {
+        "title": "Anycubic 账户",
+        "description": "粘贴 Anycubic Slicer Next 中的访问令牌（或包含它的整段配置文件内容）。Home Assistant 用它登录，绝不会询问您的密码。",
+        "data": {
+          "user_token": "访问令牌",
+          "user_device_id": "Android 设备 ID",
+          "region": "Anycubic 地区"
+        },
+        "data_description": {
+          "user_token": "令牌，或包含令牌的文本。引号和周围的配置文本会被去除。",
+          "user_device_id": "仅用于从 Android 应用获取的令牌。否则请留空。",
+          "region": "您的账户所属的 Anycubic 服务。两者之间的账户不通用。"
+        }
+      },
+      "printer": {
+        "title": "选择打印机",
+        "description": "选择此条目应包含的 Anycubic 账户中的打印机。",
+        "data": {
+          "printer_ids": "打印机"
+        }
+      },
+      "local": {
+        "title": "LAN Mode 下的打印机",
+        "description": "请先在打印机上开启 LAN Mode（Settings → Network → LAN Mode）。之后打印机无需 Anycubic 云即可工作。",
+        "data": {
+          "lan_host": "打印机地址"
+        },
+        "data_description": {
+          "lan_host": "打印机在您网络中的地址，例如 192.168.1.50。可在打印机的 Settings → Network 中找到。"
+        }
+      },
+      "confirm_discovery": {
+        "title": "发现 Anycubic 打印机",
+        "description": "在 {host} 发现了一台 Anycubic 打印机。要设置它吗？"
+      },
+      "reauth_or_choose_printer": {
+        "title": "您想更改什么？",
+        "menu_options": {
+          "reauth": "更换 Anycubic 令牌",
+          "printer": "选择打印机",
+          "connection": "连接（LAN Mode）"
+        }
+      },
+      "connection": {
+        "title": "连接",
+        "description": "更改 Home Assistant 连接打印机的方式。",
+        "data": {
+          "lan_mode_enabled": "使用 LAN Mode",
+          "lan_host": "打印机地址"
+        },
+        "data_description": {
+          "lan_mode_enabled": "在您的网络中直接与打印机通信。打印机上也必须开启 LAN Mode。",
+          "lan_host": "打印机在您网络中的地址，例如 192.168.1.50。可在打印机的 Settings → Network 中找到。"
+        }
+      },
+      "auth_mode_pick": {
+        "title": "令牌类型",
+        "menu_options": {
+          "auth_mode_web": "来自 Anycubic 网站的令牌",
+          "auth_mode_slicer": "来自 Anycubic Slicer Next 的令牌",
+          "auth_mode_android": "来自 Android 应用的令牌"
+        }
+      },
+      "auth_mode_web": {
+        "title": "网站令牌",
+        "data": {
+          "user_token": "访问令牌"
+        }
+      },
+      "auth_mode_slicer": {
+        "title": "切片软件令牌",
+        "data": {
+          "user_token": "访问令牌"
+        }
+      },
+      "auth_mode_android": {
+        "title": "Android 应用令牌",
+        "data": {
+          "user_token": "访问令牌",
+          "user_device_id": "Android 设备 ID"
+        }
+      }
+    },
+    "error": {
+      "lan_host_required": "请输入打印机的 IP 地址或主机名。",
+      "lan_printer_in_cloud_mode": "打印机已响应，但 LAN Mode 处于关闭状态。请在打印机上打开 Settings → Network，开启 LAN Mode 后重试。",
+      "lan_unsupported_printer": "打印机的响应无法被此集成使用。较旧的型号（Kobra 2 及更早）没有 LAN Mode。",
+      "lan_unreachable": "此地址没有打印机响应。请检查打印机是否已开机、未休眠且位于同一网络。",
+      "lan_different_printer": "此地址上响应的是另一台打印机。如要添加其他打印机，请新建一个条目。",
+      "invalid_token_format": "在您粘贴的内容中未找到令牌。",
+      "token_expired": "此令牌已过期。请重新登录 Anycubic Slicer Next 并复制新的令牌。",
+      "token_corrupted": "此令牌已损坏：签名不匹配。请重新完整复制。",
+      "invalid_auth": "Anycubic 不接受此令牌。",
+      "wrong_token_type": "这不是访问令牌。请复制 Anycubic Slicer Next 中的访问令牌。",
+      "cannot_read_response": "Anycubic 返回了此集成无法读取的内容。这是集成的故障，请连同打印机型号和固件版本一起报告。",
+      "cannot_connect": "无法连接 Anycubic 云。请稍后重试。",
+      "no_printers": "请至少选择一台打印机。如果列表为空，说明该账户没有打印机 - 处于 LAN Mode 的打印机会离开账户。",
+      "invalid_printer": "Anycubic 无法提供所选打印机的详细信息。处于 LAN Mode 的打印机会离开账户。"
+    },
+    "abort": {
+      "already_configured": "此打印机已设置。如果其地址已更改，条目现在会使用新地址。",
+      "reconfigure_successful": "设置已保存，打印机已重新连接。",
+      "cloud_credentials_unavailable": "无法加载此集成所需的 Anycubic 应用凭据，因此暂时无法使用 Anycubic 账户。详情请查看修复通知。",
+      "reauth_successful": "新令牌已保存，条目已重新启动。",
+      "wrong_account": "此令牌所属的 Anycubic 账户与该条目的账户不同。"
+    }
+  },
+  "options": {
+    "step": {
+      "options_menu": {
+        "title": "选项",
+        "menu_options": {
+          "mqtt": "云连接",
+          "drying": "烘干预设",
+          "local": "LAN Mode",
+          "card_config": "侧边栏卡片",
+          "energy": "能耗与电费",
+          "debug": "调试日志"
+        }
+      },
+      "mqtt": {
+        "title": "云连接",
+        "description": "何时保持与 Anycubic 云的实时连接。用于云条目。",
+        "data": {
+          "mqtt_connect_mode": "保持连接"
+        }
+      },
+      "drying": {
+        "title": "烘干预设",
+        "description": "最多四个固定的 ACE 烘干程序。每个完整的预设都有自己的启动按钮。",
+        "data": {
+          "drying_preset_duration_1": "预设 1 时长（分钟）",
+          "drying_preset_temperature_1": "预设 1 温度（°C）",
+          "drying_preset_duration_2": "预设 2 时长（分钟）",
+          "drying_preset_temperature_2": "预设 2 温度（°C）",
+          "drying_preset_duration_3": "预设 3 时长（分钟）",
+          "drying_preset_temperature_3": "预设 3 温度（°C）",
+          "drying_preset_duration_4": "预设 4 时长（分钟）",
+          "drying_preset_temperature_4": "预设 4 温度（°C）"
+        },
+        "data_description": {
+          "drying_preset_duration_1": "预设 1 的烘干时长。设置预设的两个值后即可获得对应按钮。",
+          "drying_preset_temperature_1": "预设 1 的烘干温度。",
+          "drying_preset_duration_2": "预设 2 的烘干时长。设置预设的两个值后即可获得对应按钮。",
+          "drying_preset_temperature_2": "预设 2 的烘干温度。",
+          "drying_preset_duration_3": "预设 3 的烘干时长。设置预设的两个值后即可获得对应按钮。",
+          "drying_preset_temperature_3": "预设 3 的烘干温度。",
+          "drying_preset_duration_4": "预设 4 的烘干时长。设置预设的两个值后即可获得对应按钮。",
+          "drying_preset_temperature_4": "预设 4 的烘干温度。"
+        }
+      },
+      "local": {
+        "title": "LAN Mode",
+        "description": "更改 Home Assistant 连接打印机的方式。",
+        "data": {
+          "lan_mode_enabled": "使用 LAN Mode",
+          "lan_host": "打印机地址"
+        },
+        "data_description": {
+          "lan_mode_enabled": "在您的网络中直接与打印机通信。打印机上也必须开启 LAN Mode。",
+          "lan_host": "打印机在您网络中的地址，例如 192.168.1.50。可在打印机的 Settings → Network 中找到。"
+        }
+      },
+      "card_config": {
+        "title": "侧边栏卡片",
+        "description": "侧边栏中打印机卡片的设置，使用 YAML 格式。",
+        "data": {
+          "card_config": "卡片设置"
+        }
+      },
+      "debug": {
+        "title": "调试日志",
+        "description": "以调试级别向 Home Assistant 日志写入更多详情。",
+        "data": {
+          "debug_mqtt_msg": "记录打印机消息",
+          "debug_api_calls": "记录云请求"
+        },
+        "data_description": {
+          "debug_mqtt_msg": "打印机发送的每条消息。打印机的密钥会被隐藏。",
+          "debug_api_calls": "对 Anycubic 云的每个请求。"
+        }
+      },
+      "energy": {
+        "title": "能耗与电费",
+        "description": "根据为打印机计量的智能插座，将每次打印的用电计入其成本。当此条目中恰好只有一台打印机在打印时，所耗电能计入该次打印。",
+        "data": {
+          "energy_sensor": "电能传感器",
+          "energy_price_per_kwh": "每 kWh 价格",
+          "energy_price_entity": "价格实体"
+        },
+        "data_description": {
+          "energy_sensor": "插座的电能传感器（Wh、kWh 或 MWh）。清空即可关闭此功能。",
+          "energy_price_per_kwh": "以您的货币计的每 kWh 固定价格；0 表示未设置。",
+          "energy_price_entity": "可选：保存当前每 kWh 价格的传感器、输入数值或数值实体。只要它的值是数字，就会代替固定价格使用。"
+        }
+      }
+    },
+    "error": {
+      "lan_host_required": "请输入打印机的 IP 地址或主机名。",
+      "lan_printer_in_cloud_mode": "打印机已响应，但 LAN Mode 处于关闭状态。请在打印机上打开 Settings → Network，开启 LAN Mode 后重试。",
+      "lan_unsupported_printer": "打印机的响应无法被此集成使用。较旧的型号（Kobra 2 及更早）没有 LAN Mode。",
+      "lan_unreachable": "此地址没有打印机响应。请检查打印机是否已开机、未休眠且位于同一网络。",
+      "lan_different_printer": "此地址上响应的是另一台打印机。如要添加其他打印机，请新建一个条目。",
+      "invalid_card_config": "卡片设置必须是设置名称到值的映射。"
+    }
+  },
+  "selector": {
+    "mqtt_connect_mode": {
+      "options": {
+        "1": "打印时",
+        "2": "打印或烘干时",
+        "3": "打印机在线时",
+        "4": "始终",
+        "5": "从不"
+      }
+    },
+    "region": {
+      "options": {
+        "international": "国际（anycubic.com）",
+        "china": "中国（anycubicloud.com）"
+      }
+    }
+  },
+  "issues": {
+    "cloud_credentials_unavailable": {
+      "title": "Anycubic 云功能不可用",
+      "description": "Anycubic 应用凭据在运行时从 Python 包 {package} 读取，但该包无法加载或不完整。处于 LAN Mode 的打印机仍可正常工作；需要 Anycubic 云的条目会等待其可用。您的条目及其设置保持不变。通常重新安装此集成并重启 Home Assistant 即可解决。"
+    },
+    "token_expiring": {
+      "title": "{name} 的 Anycubic 令牌即将过期",
+      "description": "{name} 使用的令牌将在 {days} 天后过期。Anycubic 令牌有效期约为 90 天，且无法自动续期。请复制一个新令牌（辅助工具：[macOS]({tool_macos})、[Windows]({tool_windows})、[浏览器]({tool_browser})），并通过[重新认证]({reauth_url})输入。"
+    }
+  },
+  "exceptions": {
+    "lan_mode_off": {
+      "message": "此条目的 LAN Mode 已关闭。请在条目的选项中开启。"
+    },
+    "lan_mode_disabled": {
+      "message": "打印机已响应，但打印机上的 LAN Mode 处于关闭状态。"
+    },
+    "lan_unsupported_printer": {
+      "message": "此集成无法使用打印机的响应。"
+    },
+    "lan_unreachable": {
+      "message": "LAN Mode 地址上没有打印机响应。"
+    },
+    "lan_connection_lost": {
+      "message": "打印机在局域网上没有响应。"
+    },
+    "printer_not_connected": {
+      "message": "打印机未连接。"
+    },
+    "printer_error": {
+      "message": "打印机拒绝了该命令：{message}"
+    },
+    "printer_printing": {
+      "message": "打印进行中，无法执行。"
+    },
+    "cloud_only_control": {
+      "message": "此操作只能通过 Anycubic 云完成，而 Anycubic 云无法连接处于 LAN Mode 的打印机。"
+    },
+    "cloud_only_action": {
+      "message": "动作 {action} 需要 Anycubic 云，而处于 LAN Mode 的打印机无法使用它。"
+    },
+    "speed_mode_unavailable": {
+      "message": "打印机未为此任务提供该速度模式。通过局域网时，打印机不会列出速度模式。"
+    },
+    "printer_not_busy": {
+      "message": "打印机不忙。"
+    },
+    "no_job": {
+      "message": "没有打印任务。"
+    },
+    "job_not_in_progress": {
+      "message": "打印任务未在进行。"
+    },
+    "config_entry_not_found": {
+      "message": "不存在此 ID 的 Anycubic 条目。"
+    },
+    "config_entry_not_loaded": {
+      "message": "Anycubic 条目未加载。"
+    },
+    "one_printer_at_a_time": {
+      "message": "一次只能选择一台打印机设备。"
+    },
+    "printer_not_found": {
+      "message": "在此条目中未找到该打印机。"
+    },
+    "gcode_read_failed": {
+      "message": "无法读取上传的文件。"
+    },
+    "printer_busy": {
+      "message": "打印机正忙。"
+    },
+    "mqtt_connect_timeout": {
+      "message": "无法建立与 Anycubic 云的实时连接。请尝试开启手动 MQTT 连接，然后重试。"
+    },
+    "file_list_unavailable": {
+      "message": "无法通过此打印机当前的连接获取“{source}”文件列表。"
+    },
+    "cloud_credentials_unavailable": {
+      "message": "无法加载 Anycubic 应用凭据，因此此条目暂时无法连接 Anycubic 云。其设置会被保留。"
+    },
+    "no_token": {
+      "message": "此条目没有 Anycubic 令牌。"
+    },
+    "token_rejected": {
+      "message": "Anycubic 不再接受此条目的令牌。"
+    },
+    "cloud_read_error": {
+      "message": "Anycubic 返回了此集成无法读取的内容。这是集成的故障，请连同打印机型号和固件版本一起报告。"
+    },
+    "cloud_unavailable": {
+      "message": "Anycubic 云没有响应：{error}"
+    },
+    "cloud_not_available": {
+      "message": "此打印机无法使用 Anycubic 云。"
+    },
+    "printer_not_in_cloud": {
+      "message": "Anycubic 云无法提供此条目中的某台打印机。处于 LAN Mode 的打印机会离开 Anycubic 账户：如要以这种方式使用，请在条目的选项中开启 LAN Mode 并输入打印机地址。"
+    },
+    "printer_removed": {
+      "message": "Anycubic 云报告此打印机已从账户中移除，这是 LAN Mode 造成的。"
+    },
+    "no_printers": {
+      "message": "此条目不包含任何打印机。"
+    },
+    "cloud_error": {
+      "message": "Anycubic 云拒绝了请求：{message}"
+    },
+    "cloud_file_delete_failed": {
+      "message": "Anycubic 云未删除该文件。"
+    },
+    "cloud_storage_full": {
+      "message": "Anycubic 云存储中没有足够的空间存放此文件。"
+    },
+    "slots_required": {
+      "message": "此打印机配有 ACE：请为文件的每种颜色指定一个槽位。"
+    },
+    "slots_not_allowed": {
+      "message": "此打印机没有 ACE：请不要指定槽位。"
+    },
+    "slot_not_on_ace": {
+      "message": "所选槽位不在已连接的 ACE 上（槽位 1-4 在第一台 ACE 上，5-8 在第二台上）。"
+    },
+    "slot_mapping_failed": {
+      "message": "槽位与文件不匹配：{message}"
+    }
+  },
+  "services": {
+    "multi_color_box_set_slot_pla": {
+      "name": "将 ACE 槽位设为 PLA",
+      "description": "为一个 ACE 槽位记录 PLA 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_set_slot_petg": {
+      "name": "将 ACE 槽位设为 PETG",
+      "description": "为一个 ACE 槽位记录 PETG 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_set_slot_abs": {
+      "name": "将 ACE 槽位设为 ABS",
+      "description": "为一个 ACE 槽位记录 ABS 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_set_slot_pacf": {
+      "name": "将 ACE 槽位设为 PA-CF",
+      "description": "为一个 ACE 槽位记录 PA-CF 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_set_slot_pc": {
+      "name": "将 ACE 槽位设为 PC",
+      "description": "为一个 ACE 槽位记录 PC 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_set_slot_asa": {
+      "name": "将 ACE 槽位设为 ASA",
+      "description": "为一个 ACE 槽位记录 ASA 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_set_slot_hips": {
+      "name": "将 ACE 槽位设为 HIPS",
+      "description": "为一个 ACE 槽位记录 HIPS 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_set_slot_pa": {
+      "name": "将 ACE 槽位设为 PA",
+      "description": "为一个 ACE 槽位记录 PA 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_set_slot_pla_se": {
+      "name": "将 ACE 槽位设为 PLA SE",
+      "description": "为一个 ACE 槽位记录 PLA SE 和颜色，与在切片软件中手动编辑槽位相同。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "slot_color_red": {
+          "name": "红色",
+          "description": "耗材颜色的红色分量，0 到 255。"
+        },
+        "slot_color_green": {
+          "name": "绿色",
+          "description": "耗材颜色的绿色分量，0 到 255。"
+        },
+        "slot_color_blue": {
+          "name": "蓝色",
+          "description": "耗材颜色的蓝色分量，0 到 255。"
+        }
+      }
+    },
+    "multi_color_box_filament_extrude": {
+      "name": "从 ACE 槽位进料",
+      "description": "将一个 ACE 槽位的耗材送到打印头，或结束进料。每次进料后都要再调用一次来结束它。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        },
+        "slot_number": {
+          "name": "槽位",
+          "description": "该 ACE 上的槽位编号，1 到 4。"
+        },
+        "finished": {
+          "name": "结束进料",
+          "description": "开启以结束正在进行的进料；关闭以开始进料。"
+        }
+      }
+    },
+    "multi_color_box_filament_retract": {
+      "name": "退回 ACE 耗材",
+      "description": "将已装载的耗材退回 ACE。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "box_id": {
+          "name": "ACE 单元",
+          "description": "哪台 ACE：0 表示第一台，1 表示第二台。"
+        }
+      }
+    },
+    "print_and_upload_save_in_cloud": {
+      "name": "上传、保存到云端并打印",
+      "description": "将切片文件上传到您的 Anycubic 云存储并开始打印。需要 Anycubic 账户。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "slot_number": {
+          "name": "ACE 槽位",
+          "description": "文件的每种颜色对应一个 ACE 槽位，按文件中的颜色顺序：1–4 在第一台 ACE 上，5–8 在第二台上。没有 ACE 的打印机请留空。"
+        },
+        "uploaded_gcode_file": {
+          "name": "切片文件",
+          "description": "要打印的切片文件。"
+        }
+      }
+    },
+    "print_and_upload_no_cloud_save": {
+      "name": "上传并打印一次",
+      "description": "上传切片文件用于一次打印并开始打印；之后云端会删除该文件。需要 Anycubic 账户。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "slot_number": {
+          "name": "ACE 槽位",
+          "description": "文件的每种颜色对应一个 ACE 槽位，按文件中的颜色顺序：1–4 在第一台 ACE 上，5–8 在第二台上。没有 ACE 的打印机请留空。"
+        },
+        "uploaded_gcode_file": {
+          "name": "切片文件",
+          "description": "要打印的切片文件。"
+        }
+      }
+    },
+    "print_local_file": {
+      "name": "打印存储在打印机上的文件",
+      "description": "开始打印已在打印机内部存储中的文件。需要 Anycubic 账户。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "filename": {
+          "name": "文件名",
+          "description": "文件的确切名称，与文件列表中显示的一致。"
+        }
+      }
+    },
+    "delete_file_local": {
+      "name": "从打印机删除文件",
+      "description": "从打印机内部存储中删除文件。需要 Anycubic 账户。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "filename": {
+          "name": "文件名",
+          "description": "文件的确切名称，与文件列表中显示的一致。"
+        }
+      }
+    },
+    "delete_file_udisk": {
+      "name": "从 U 盘删除文件",
+      "description": "从插在打印机上的 U 盘中删除文件。需要 Anycubic 账户。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "filename": {
+          "name": "文件名",
+          "description": "文件的确切名称，与文件列表中显示的一致。"
+        }
+      }
+    },
+    "delete_file_cloud": {
+      "name": "删除云端文件",
+      "description": "从您的 Anycubic 云存储中删除文件。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "file_id": {
+          "name": "文件 ID",
+          "description": "云端文件的数字 ID。"
+        }
+      }
+    },
+    "change_print_speed_mode": {
+      "name": "更改打印速度模式",
+      "description": "将正在进行的打印切换到另一种速度模式。只能选择打印机列出的模式。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "speed_mode": {
+          "name": "速度模式",
+          "description": "速度模式的编号。"
+        }
+      }
+    },
+    "change_print_target_nozzle_temperature": {
+      "name": "设置喷嘴温度",
+      "description": "设置喷嘴的目标温度，空闲或打印时均可。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "temperature": {
+          "name": "温度",
+          "description": "目标温度，单位 °C。打印机会应用其自身的限制。"
+        }
+      }
+    },
+    "change_print_target_hotbed_temperature": {
+      "name": "设置热床温度",
+      "description": "设置热床的目标温度，空闲或打印时均可。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "temperature": {
+          "name": "温度",
+          "description": "目标温度，单位 °C。打印机会应用其自身的限制。"
+        }
+      }
+    },
+    "change_print_fan_speed": {
+      "name": "设置模型风扇",
+      "description": "设置模型冷却风扇的转速。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "speed": {
+          "name": "转速",
+          "description": "风扇转速，0 到 100。"
+        }
+      }
+    },
+    "change_print_aux_fan_speed": {
+      "name": "设置辅助风扇",
+      "description": "设置辅助模型风扇的转速。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "speed": {
+          "name": "转速",
+          "description": "风扇转速，0 到 100。"
+        }
+      }
+    },
+    "change_print_box_fan_speed": {
+      "name": "设置腔体风扇",
+      "description": "设置腔体风扇的档位。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "speed": {
+          "name": "转速",
+          "description": "风扇转速，0 到 100。"
+        }
+      }
+    },
+    "change_print_bottom_layers": {
+      "name": "设置树脂底层数",
+      "description": "更改正在进行的树脂打印的底层数。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "layers": {
+          "name": "层数",
+          "description": "底层的层数。"
+        }
+      }
+    },
+    "change_print_bottom_time": {
+      "name": "设置树脂底层曝光",
+      "description": "更改正在进行的树脂打印的底层曝光时间。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "time": {
+          "name": "时间",
+          "description": "时间，单位为秒。"
+        }
+      }
+    },
+    "change_print_off_time": {
+      "name": "设置树脂灭灯时间",
+      "description": "更改正在进行的树脂打印在层与层之间灭灯的时间。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "time": {
+          "name": "时间",
+          "description": "时间，单位为秒。"
+        }
+      }
+    },
+    "change_print_on_time": {
+      "name": "设置树脂曝光",
+      "description": "更改正在进行的树脂打印的普通层曝光时间。",
+      "fields": {
+        "config_entry": {
+          "name": "配置条目",
+          "description": "打印机所属的 Anycubic 条目。"
+        },
+        "device_id": {
+          "name": "打印机设备",
+          "description": "打印机的设备（不是 ACE 单元）。优先于打印机 ID。"
+        },
+        "printer_id": {
+          "name": "打印机 ID",
+          "description": "打印机的数字 ID，可代替选择其设备。"
+        },
+        "time": {
+          "name": "时间",
+          "description": "时间，单位为秒。"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_status": {
+        "name": "当前状态",
+        "state": {
+          "moving": "移动中",
+          "busy": "忙碌",
+          "available": "可用",
+          "unknown": "未知"
+        }
+      },
+      "last_error_code": {
+        "name": "最近错误代码"
+      },
+      "last_error": {
+        "name": "最近错误"
+      },
+      "job_name": {
+        "name": "打印任务名称"
+      },
+      "job_progress": {
+        "name": "打印进度 %"
+      },
+      "job_time_elapsed": {
+        "name": "已打印时间"
+      },
+      "job_time_remaining": {
+        "name": "剩余打印时间"
+      },
+      "job_state": {
+        "name": "打印任务状态",
+        "state": {
+          "printing": "打印中",
+          "paused": "已暂停",
+          "finished": "已完成",
+          "failed": "失败或已取消",
+          "downloading": "下载中",
+          "checking": "检查中",
+          "preheating": "预热中",
+          "slicing": "切片中",
+          "levelling": "调平中",
+          "idle": "空闲",
+          "unknown": "未知"
+        }
+      },
+      "job_eta": {
+        "name": "预计完成时间"
+      },
+      "job_current_layer": {
+        "name": "当前层"
+      },
+      "job_total_layers": {
+        "name": "总层数"
+      },
+      "job_filament_used": {
+        "name": "本次打印耗材用量"
+      },
+      "axis_position_x": {
+        "name": "打印头位置 X"
+      },
+      "axis_position_y": {
+        "name": "打印头位置 Y"
+      },
+      "axis_position_z": {
+        "name": "打印头位置 Z"
+      },
+      "external_spool_material": {
+        "name": "外部料盘材料"
+      },
+      "curr_nozzle_temp": {
+        "name": "喷嘴温度"
+      },
+      "curr_hotbed_temp": {
+        "name": "热床温度"
+      },
+      "target_nozzle_temp": {
+        "name": "喷嘴目标温度"
+      },
+      "target_hotbed_temp": {
+        "name": "热床目标温度"
+      },
+      "fan_speed_pct": {
+        "name": "风扇转速 %"
+      },
+      "aux_fan_speed_pct": {
+        "name": "辅助风扇转速"
+      },
+      "print_speed_pct": {
+        "name": "打印速度 %"
+      },
+      "job_speed_mode": {
+        "name": "打印任务速度模式"
+      },
+      "job_filament_required": {
+        "name": "本次打印所需耗材"
+      },
+      "job_filament_shortfall": {
+        "name": "本次打印耗材缺口"
+      },
+      "job_filament_runs_out_at": {
+        "name": "耗材预计用尽于"
+      },
+      "job_cost": {
+        "name": "本次打印成本"
+      },
+      "last_job_cost": {
+        "name": "上次打印成本"
+      },
+      "last_job_filament": {
+        "name": "上次打印耗材"
+      },
+      "filament_cost_total": {
+        "name": "耗材总成本"
+      },
+      "nozzle_filament_total": {
+        "name": "喷嘴累计耗材"
+      },
+      "nozzle_abrasive_filament": {
+        "name": "喷嘴累计磨蚀性耗材"
+      },
+      "nozzle_wear_percent": {
+        "name": "喷嘴磨损"
+      },
+      "spool_inventory_remaining": {
+        "name": "料盘库存剩余"
+      },
+      "spool_inventory_count": {
+        "name": "料盘库存数量"
+      },
+      "ace_spools": {
+        "name": "ACE 料盘",
+        "state": {
+          "active": "上报中",
+          "inactive": "未上报"
+        }
+      },
+      "ace_loaded_slot": {
+        "name": "ACE 已装载槽位"
+      },
+      "ace_current_temperature": {
+        "name": "ACE 当前温度"
+      },
+      "ace_humidity": {
+        "name": "ACE 湿度"
+      },
+      "dry_status_target_temperature": {
+        "name": "烘干目标温度"
+      },
+      "dry_status_total_duration": {
+        "name": "烘干总时长"
+      },
+      "dry_status_remaining_time": {
+        "name": "烘干剩余时间"
+      },
+      "box_fan_level": {
+        "name": "腔体风扇档位"
+      },
+      "chamber_temperature": {
+        "name": "腔体温度"
+      },
+      "ace_slot_1": {
+        "name": "ACE 槽位 1"
+      },
+      "ace_slot_1_filament_remaining": {
+        "name": "ACE 槽位 1 剩余耗材"
+      },
+      "ace_slot_1_filament_remaining_percent": {
+        "name": "ACE 槽位 1 剩余耗材百分比"
+      },
+      "ace_slot_1_filament_used": {
+        "name": "ACE 槽位 1 已用耗材"
+      },
+      "ace_slot_2": {
+        "name": "ACE 槽位 2"
+      },
+      "ace_slot_2_filament_remaining": {
+        "name": "ACE 槽位 2 剩余耗材"
+      },
+      "ace_slot_2_filament_remaining_percent": {
+        "name": "ACE 槽位 2 剩余耗材百分比"
+      },
+      "ace_slot_2_filament_used": {
+        "name": "ACE 槽位 2 已用耗材"
+      },
+      "ace_slot_3": {
+        "name": "ACE 槽位 3"
+      },
+      "ace_slot_3_filament_remaining": {
+        "name": "ACE 槽位 3 剩余耗材"
+      },
+      "ace_slot_3_filament_remaining_percent": {
+        "name": "ACE 槽位 3 剩余耗材百分比"
+      },
+      "ace_slot_3_filament_used": {
+        "name": "ACE 槽位 3 已用耗材"
+      },
+      "ace_slot_4": {
+        "name": "ACE 槽位 4"
+      },
+      "ace_slot_4_filament_remaining": {
+        "name": "ACE 槽位 4 剩余耗材"
+      },
+      "ace_slot_4_filament_remaining_percent": {
+        "name": "ACE 槽位 4 剩余耗材百分比"
+      },
+      "ace_slot_4_filament_used": {
+        "name": "ACE 槽位 4 已用耗材"
+      },
+      "ace_slot_5": {
+        "name": "ACE 槽位 5"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "ACE 槽位 5 剩余耗材"
+      },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "ACE 槽位 5 剩余耗材百分比"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "ACE 槽位 5 已用耗材"
+      },
+      "ace_slot_6": {
+        "name": "ACE 槽位 6"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "ACE 槽位 6 剩余耗材"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "ACE 槽位 6 剩余耗材百分比"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "ACE 槽位 6 已用耗材"
+      },
+      "ace_slot_7": {
+        "name": "ACE 槽位 7"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "ACE 槽位 7 剩余耗材"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "ACE 槽位 7 剩余耗材百分比"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "ACE 槽位 7 已用耗材"
+      },
+      "ace_slot_8": {
+        "name": "ACE 槽位 8"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "ACE 槽位 8 剩余耗材"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "ACE 槽位 8 剩余耗材百分比"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "ACE 槽位 8 已用耗材"
+      },
+      "secondary_ace_spools": {
+        "name": "第二台 ACE 料盘",
+        "state": {
+          "active": "上报中",
+          "inactive": "未上报"
+        }
+      },
+      "secondary_ace_loaded_slot": {
+        "name": "第二台 ACE 已装载槽位"
+      },
+      "secondary_ace_current_temperature": {
+        "name": "第二台 ACE 当前温度"
+      },
+      "secondary_ace_humidity": {
+        "name": "第二台 ACE 湿度"
+      },
+      "secondary_dry_status_target_temperature": {
+        "name": "第二台 ACE 烘干目标温度"
+      },
+      "secondary_dry_status_total_duration": {
+        "name": "第二台 ACE 烘干总时长"
+      },
+      "secondary_dry_status_remaining_time": {
+        "name": "第二台 ACE 烘干剩余时间"
+      },
+      "file_list_cloud": {
+        "name": "文件列表（云端）"
+      },
+      "file_list_local": {
+        "name": "文件列表（本地）"
+      },
+      "file_list_udisk": {
+        "name": "文件列表（U 盘）"
+      },
+      "job_anti_alias_count": {
+        "name": "抗锯齿"
+      },
+      "job_bottom_layers": {
+        "name": "底层数"
+      },
+      "job_bottom_time": {
+        "name": "底层曝光时间"
+      },
+      "job_model_height": {
+        "name": "模型高度"
+      },
+      "job_off_time": {
+        "name": "灭灯时间"
+      },
+      "job_on_time": {
+        "name": "曝光时间"
+      },
+      "job_z_down_speed": {
+        "name": "Z 轴下降速度"
+      },
+      "job_z_thick": {
+        "name": "层厚"
+      },
+      "job_z_up_height": {
+        "name": "Z 轴抬升高度"
+      },
+      "job_z_up_speed": {
+        "name": "Z 轴抬升速度"
+      },
+      "material_used_total": {
+        "name": "材料总用量"
+      },
+      "print_count_total": {
+        "name": "打印总次数"
+      },
+      "print_time_total_hrs": {
+        "name": "打印总时长"
+      },
+      "job_energy": {
+        "name": "本次打印电能"
+      },
+      "job_electricity_cost": {
+        "name": "本次打印电费"
+      },
+      "last_job_energy": {
+        "name": "上次打印电能"
+      },
+      "last_job_electricity_cost": {
+        "name": "上次打印电费"
+      },
+      "last_job_total_cost": {
+        "name": "上次打印总成本"
+      }
+    },
+    "binary_sensor": {
+      "printer_online": {
+        "name": "打印机在线"
+      },
+      "is_available": {
+        "name": "可用"
+      },
+      "is_busy": {
+        "name": "忙碌"
+      },
+      "job_in_progress": {
+        "name": "打印进行中"
+      },
+      "job_complete": {
+        "name": "打印完成"
+      },
+      "job_failed": {
+        "name": "打印失败"
+      },
+      "job_is_paused": {
+        "name": "打印已暂停"
+      },
+      "axis_moving": {
+        "name": "轴移动中"
+      },
+      "axis_move_failed": {
+        "name": "轴移动被拒绝"
+      },
+      "external_spool_loaded": {
+        "name": "外部料盘已装载"
+      },
+      "job_filament_insufficient": {
+        "name": "耗材不足以完成打印"
+      },
+      "dry_status_is_drying": {
+        "name": "正在烘干"
+      },
+      "secondary_dry_status_is_drying": {
+        "name": "第二台 ACE 正在烘干"
+      },
+      "mqtt_connection_active": {
+        "name": "MQTT 连接已建立"
+      },
+      "lan_mode_active": {
+        "name": "LAN Mode 已启用"
+      }
+    },
+    "button": {
+      "pause_print": {
+        "name": "暂停打印"
+      },
+      "resume_print": {
+        "name": "继续打印"
+      },
+      "cancel_print": {
+        "name": "取消打印"
+      },
+      "request_axis_position": {
+        "name": "获取打印头位置"
+      },
+      "axis_home_xy": {
+        "name": "X 和 Y 归零"
+      },
+      "axis_home_z": {
+        "name": "Z 轴归零"
+      },
+      "axis_home_all": {
+        "name": "所有轴归零"
+      },
+      "axis_move_x_plus": {
+        "name": "X 正向移动"
+      },
+      "axis_move_x_minus": {
+        "name": "X 反向移动"
+      },
+      "axis_move_y_plus": {
+        "name": "Y 正向移动"
+      },
+      "axis_move_y_minus": {
+        "name": "Y 反向移动"
+      },
+      "axis_move_z_plus": {
+        "name": "Z 正向移动"
+      },
+      "axis_move_z_minus": {
+        "name": "Z 反向移动"
+      },
+      "axis_motors_off": {
+        "name": "释放电机"
+      },
+      "reset_nozzle_wear": {
+        "name": "重置喷嘴磨损"
+      },
+      "ace_refresh_spools": {
+        "name": "刷新 ACE 料盘"
+      },
+      "ace_slot_1_feed": {
+        "name": "ACE 槽位 1 进料"
+      },
+      "ace_slot_2_feed": {
+        "name": "ACE 槽位 2 进料"
+      },
+      "ace_slot_3_feed": {
+        "name": "ACE 槽位 3 进料"
+      },
+      "ace_slot_4_feed": {
+        "name": "ACE 槽位 4 进料"
+      },
+      "ace_slot_5_feed": {
+        "name": "ACE 槽位 5 进料"
+      },
+      "ace_slot_6_feed": {
+        "name": "ACE 槽位 6 进料"
+      },
+      "ace_slot_7_feed": {
+        "name": "ACE 槽位 7 进料"
+      },
+      "ace_slot_8_feed": {
+        "name": "ACE 槽位 8 进料"
+      },
+      "ace_slot_1_reset_spool": {
+        "name": "ACE 槽位 1 重置料盘"
+      },
+      "ace_slot_2_reset_spool": {
+        "name": "ACE 槽位 2 重置料盘"
+      },
+      "ace_slot_3_reset_spool": {
+        "name": "ACE 槽位 3 重置料盘"
+      },
+      "ace_slot_4_reset_spool": {
+        "name": "ACE 槽位 4 重置料盘"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "ACE 槽位 5 重置料盘"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "ACE 槽位 6 重置料盘"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "ACE 槽位 7 重置料盘"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "ACE 槽位 8 重置料盘"
+      },
+      "ace_retract": {
+        "name": "ACE 退料"
+      },
+      "drying_start": {
+        "name": "开始烘干"
+      },
+      "drying_stop": {
+        "name": "停止烘干"
+      },
+      "drying_start_preset_1": {
+        "name": "按预设 1 开始烘干"
+      },
+      "drying_start_preset_2": {
+        "name": "按预设 2 开始烘干"
+      },
+      "drying_start_preset_3": {
+        "name": "按预设 3 开始烘干"
+      },
+      "drying_start_preset_4": {
+        "name": "按预设 4 开始烘干"
+      },
+      "secondary_ace_retract": {
+        "name": "第二台 ACE 退料"
+      },
+      "secondary_drying_start": {
+        "name": "第二台 ACE 开始烘干"
+      },
+      "secondary_drying_stop": {
+        "name": "第二台 ACE 停止烘干"
+      },
+      "secondary_drying_start_preset_1": {
+        "name": "第二台 ACE 按预设 1 开始烘干"
+      },
+      "secondary_drying_start_preset_2": {
+        "name": "第二台 ACE 按预设 2 开始烘干"
+      },
+      "secondary_drying_start_preset_3": {
+        "name": "第二台 ACE 按预设 3 开始烘干"
+      },
+      "secondary_drying_start_preset_4": {
+        "name": "第二台 ACE 按预设 4 开始烘干"
+      },
+      "request_file_list_cloud": {
+        "name": "获取文件列表（云端）"
+      },
+      "request_file_list_local": {
+        "name": "获取文件列表（本地）"
+      },
+      "request_file_list_udisk": {
+        "name": "获取文件列表（U 盘）"
+      },
+      "refresh_mqtt_connection": {
+        "name": "刷新 MQTT 连接"
+      }
+    },
+    "number": {
+      "set_target_nozzle_temp": {
+        "name": "设置喷嘴温度"
+      },
+      "set_target_hotbed_temp": {
+        "name": "设置热床温度"
+      },
+      "set_fan_speed_pct": {
+        "name": "设置风扇转速"
+      },
+      "set_aux_fan_speed_pct": {
+        "name": "设置辅助风扇转速"
+      },
+      "set_box_fan_level": {
+        "name": "设置腔体风扇档位"
+      },
+      "ace_slot_1_spool_weight": {
+        "name": "ACE 槽位 1 料盘重量"
+      },
+      "ace_slot_1_spool_price": {
+        "name": "ACE 槽位 1 料盘每 kg 价格"
+      },
+      "ace_slot_2_spool_weight": {
+        "name": "ACE 槽位 2 料盘重量"
+      },
+      "ace_slot_2_spool_price": {
+        "name": "ACE 槽位 2 料盘每 kg 价格"
+      },
+      "ace_slot_3_spool_weight": {
+        "name": "ACE 槽位 3 料盘重量"
+      },
+      "ace_slot_3_spool_price": {
+        "name": "ACE 槽位 3 料盘每 kg 价格"
+      },
+      "ace_slot_4_spool_weight": {
+        "name": "ACE 槽位 4 料盘重量"
+      },
+      "ace_slot_4_spool_price": {
+        "name": "ACE 槽位 4 料盘每 kg 价格"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "ACE 槽位 5 料盘重量"
+      },
+      "ace_slot_5_spool_price": {
+        "name": "ACE 槽位 5 料盘每 kg 价格"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "ACE 槽位 6 料盘重量"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "ACE 槽位 6 料盘每 kg 价格"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "ACE 槽位 7 料盘重量"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "ACE 槽位 7 料盘每 kg 价格"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "ACE 槽位 8 料盘重量"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "ACE 槽位 8 料盘每 kg 价格"
+      },
+      "drying_set_temperature": {
+        "name": "烘干温度"
+      },
+      "drying_set_duration": {
+        "name": "烘干时长"
+      }
+    },
+    "select": {
+      "axis_step": {
+        "name": "轴移动步长"
+      },
+      "set_speed_mode": {
+        "name": "打印速度模式"
+      }
+    },
+    "switch": {
+      "ai_detection_enabled": {
+        "name": "AI 故障检测"
+      },
+      "multi_color_box_runout_refill": {
+        "name": "ACE 断料续料"
+      },
+      "secondary_multi_color_box_runout_refill": {
+        "name": "第二台 ACE 断料续料"
+      },
+      "manual_mqtt_connection_enabled": {
+        "name": "手动 MQTT 连接"
+      }
+    },
+    "light": {
+      "printer_light": {
+        "name": "打印机灯光"
+      }
+    },
+    "update": {
+      "fw_version": {
+        "name": "打印机固件"
+      },
+      "multi_color_box_fw_version": {
+        "name": "ACE 固件"
+      },
+      "secondary_multi_color_box_fw_version": {
+        "name": "第二台 ACE 固件"
+      }
+    },
+    "camera": {
+      "camera": {
+        "name": "摄像头"
+      },
+      "cloud_camera": {
+        "name": "云摄像头"
+      }
+    },
+    "image": {
+      "job_image_url": {
+        "name": "打印预览"
+      }
+    }
+  }
+}

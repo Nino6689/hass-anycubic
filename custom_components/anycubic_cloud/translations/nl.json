@@ -1,0 +1,1784 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Hoe moet Home Assistant de printer bereiken?",
+        "menu_options": {
+          "cloud": "Via mijn Anycubic-account",
+          "local": "Rechtstreeks op mijn netwerk (LAN Mode)"
+        }
+      },
+      "cloud": {
+        "title": "Anycubic-account",
+        "description": "Plak het toegangstoken uit Anycubic Slicer Next (of het hele deel van het configuratiebestand waarin het staat). Home Assistant meldt zich ermee aan en vraagt nooit om je wachtwoord.",
+        "data": {
+          "user_token": "Toegangstoken",
+          "user_device_id": "Android-apparaat-ID",
+          "region": "Anycubic-regio"
+        },
+        "data_description": {
+          "user_token": "Het token, of tekst waarin het staat. Aanhalingstekens en omringende configuratietekst worden verwijderd.",
+          "user_device_id": "Alleen voor een token uit de Android-app. Laat het anders leeg.",
+          "region": "De Anycubic-dienst waar je account bij hoort. Accounts worden niet tussen de twee gedeeld."
+        }
+      },
+      "printer": {
+        "title": "Printers kiezen",
+        "description": "Kies de printers in je Anycubic-account die dit item moet omvatten.",
+        "data": {
+          "printer_ids": "Printers"
+        }
+      },
+      "local": {
+        "title": "Printer in LAN Mode",
+        "description": "Zet eerst LAN Mode aan op de printer (Settings → Network → LAN Mode). De printer werkt dan zonder de Anycubic-cloud.",
+        "data": {
+          "lan_host": "Printeradres"
+        },
+        "data_description": {
+          "lan_host": "Het adres van de printer op je netwerk, bijvoorbeeld 192.168.1.50. Je vindt het op de printer onder Settings → Network."
+        }
+      },
+      "confirm_discovery": {
+        "title": "Anycubic-printer gevonden",
+        "description": "Er is een Anycubic-printer gevonden op {host}. Wil je deze instellen?"
+      },
+      "reauth_or_choose_printer": {
+        "title": "Wat wil je wijzigen?",
+        "menu_options": {
+          "reauth": "Anycubic-token vervangen",
+          "printer": "Printers kiezen",
+          "connection": "Verbinding (LAN Mode)"
+        }
+      },
+      "connection": {
+        "title": "Verbinding",
+        "description": "Wijzig hoe Home Assistant de printer bereikt.",
+        "data": {
+          "lan_mode_enabled": "LAN Mode gebruiken",
+          "lan_host": "Printeradres"
+        },
+        "data_description": {
+          "lan_mode_enabled": "Rechtstreeks via je netwerk met de printer communiceren. LAN Mode moet ook op de printer aanstaan.",
+          "lan_host": "Het adres van de printer op je netwerk, bijvoorbeeld 192.168.1.50. Je vindt het op de printer onder Settings → Network."
+        }
+      },
+      "auth_mode_pick": {
+        "title": "Soort token",
+        "menu_options": {
+          "auth_mode_web": "Token van de Anycubic-website",
+          "auth_mode_slicer": "Token uit Anycubic Slicer Next",
+          "auth_mode_android": "Token uit de Android-app"
+        }
+      },
+      "auth_mode_web": {
+        "title": "Websitetoken",
+        "data": {
+          "user_token": "Toegangstoken"
+        }
+      },
+      "auth_mode_slicer": {
+        "title": "Slicertoken",
+        "data": {
+          "user_token": "Toegangstoken"
+        }
+      },
+      "auth_mode_android": {
+        "title": "Android-apptoken",
+        "data": {
+          "user_token": "Toegangstoken",
+          "user_device_id": "Android-apparaat-ID"
+        }
+      }
+    },
+    "error": {
+      "lan_host_required": "Voer het IP-adres of de hostnaam van de printer in.",
+      "lan_printer_in_cloud_mode": "De printer antwoordde, maar LAN Mode staat uit. Open op de printer Settings → Network, zet LAN Mode aan en probeer het opnieuw.",
+      "lan_unsupported_printer": "De printer antwoordde met iets wat deze integratie niet kan gebruiken. Oudere modellen (Kobra 2 en eerder) hebben geen LAN Mode.",
+      "lan_unreachable": "Er antwoordde geen printer op dit adres. Controleer of de printer aanstaat, niet in slaapstand is en op hetzelfde netwerk zit.",
+      "lan_different_printer": "Op dit adres antwoordde een andere printer. Stel een nieuw item in om nog een printer toe te voegen.",
+      "invalid_token_format": "In wat je hebt geplakt is geen token gevonden.",
+      "token_expired": "Dit token is verlopen. Meld je opnieuw aan in Anycubic Slicer Next en kopieer het nieuwe.",
+      "token_corrupted": "Dit token is beschadigd: de handtekening klopt niet. Kopieer het opnieuw, volledig.",
+      "invalid_auth": "Anycubic heeft dit token niet geaccepteerd.",
+      "wrong_token_type": "Dit is geen toegangstoken. Kopieer het toegangstoken uit Anycubic Slicer Next.",
+      "cannot_read_response": "Anycubic antwoordde met iets wat deze integratie niet kon lezen. Dit is een fout in de integratie; meld het met je printermodel en firmware.",
+      "cannot_connect": "Kan de Anycubic-cloud niet bereiken. Probeer het zo opnieuw.",
+      "no_printers": "Kies minstens één printer. Is de lijst leeg, dan heeft het account geen printers - een printer in LAN Mode verlaat het account.",
+      "invalid_printer": "Anycubic kon de gegevens van een gekozen printer niet geven. Een printer in LAN Mode verlaat het account."
+    },
+    "abort": {
+      "already_configured": "Deze printer is al ingesteld. Als het adres is gewijzigd, gebruikt het item nu het nieuwe.",
+      "reconfigure_successful": "De instellingen zijn opgeslagen en de printer is opnieuw verbonden.",
+      "cloud_credentials_unavailable": "De Anycubic-app-inloggegevens die deze integratie nodig heeft, konden niet worden geladen, dus Anycubic-accounts zijn nu niet te gebruiken. Zie de reparatiemelding voor details.",
+      "reauth_successful": "Het nieuwe token is opgeslagen en het item is herstart.",
+      "wrong_account": "Dit token hoort bij een ander Anycubic-account dan het item."
+    }
+  },
+  "options": {
+    "step": {
+      "options_menu": {
+        "title": "Opties",
+        "menu_options": {
+          "mqtt": "Cloudverbinding",
+          "drying": "Droogvoorinstellingen",
+          "local": "LAN Mode",
+          "card_config": "Kaart in de zijbalk",
+          "energy": "Energie en stroomkosten",
+          "debug": "Debuglogging"
+        }
+      },
+      "mqtt": {
+        "title": "Cloudverbinding",
+        "description": "Wanneer de live verbinding met de Anycubic-cloud open blijft. Gebruikt door cloud-items.",
+        "data": {
+          "mqtt_connect_mode": "Verbonden houden"
+        }
+      },
+      "drying": {
+        "title": "Droogvoorinstellingen",
+        "description": "Tot vier vaste droogprogramma's voor de ACE. Elke volledige voorinstelling krijgt een eigen startknop.",
+        "data": {
+          "drying_preset_duration_1": "Voorinstelling 1 duur (minuten)",
+          "drying_preset_temperature_1": "Voorinstelling 1 temperatuur (°C)",
+          "drying_preset_duration_2": "Voorinstelling 2 duur (minuten)",
+          "drying_preset_temperature_2": "Voorinstelling 2 temperatuur (°C)",
+          "drying_preset_duration_3": "Voorinstelling 3 duur (minuten)",
+          "drying_preset_temperature_3": "Voorinstelling 3 temperatuur (°C)",
+          "drying_preset_duration_4": "Voorinstelling 4 duur (minuten)",
+          "drying_preset_temperature_4": "Voorinstelling 4 temperatuur (°C)"
+        },
+        "data_description": {
+          "drying_preset_duration_1": "Hoe lang voorinstelling 1 droogt. Vul beide waarden van een voorinstelling in om er een knop voor te krijgen.",
+          "drying_preset_temperature_1": "De droogtemperatuur van voorinstelling 1.",
+          "drying_preset_duration_2": "Hoe lang voorinstelling 2 droogt. Vul beide waarden van een voorinstelling in om er een knop voor te krijgen.",
+          "drying_preset_temperature_2": "De droogtemperatuur van voorinstelling 2.",
+          "drying_preset_duration_3": "Hoe lang voorinstelling 3 droogt. Vul beide waarden van een voorinstelling in om er een knop voor te krijgen.",
+          "drying_preset_temperature_3": "De droogtemperatuur van voorinstelling 3.",
+          "drying_preset_duration_4": "Hoe lang voorinstelling 4 droogt. Vul beide waarden van een voorinstelling in om er een knop voor te krijgen.",
+          "drying_preset_temperature_4": "De droogtemperatuur van voorinstelling 4."
+        }
+      },
+      "local": {
+        "title": "LAN Mode",
+        "description": "Wijzig hoe Home Assistant de printer bereikt.",
+        "data": {
+          "lan_mode_enabled": "LAN Mode gebruiken",
+          "lan_host": "Printeradres"
+        },
+        "data_description": {
+          "lan_mode_enabled": "Rechtstreeks via je netwerk met de printer communiceren. LAN Mode moet ook op de printer aanstaan.",
+          "lan_host": "Het adres van de printer op je netwerk, bijvoorbeeld 192.168.1.50. Je vindt het op de printer onder Settings → Network."
+        }
+      },
+      "card_config": {
+        "title": "Kaart in de zijbalk",
+        "description": "Instellingen voor de printerkaart in de zijbalk, in YAML.",
+        "data": {
+          "card_config": "Kaartinstellingen"
+        }
+      },
+      "debug": {
+        "title": "Debuglogging",
+        "description": "Extra details naar het Home Assistant-logboek schrijven, op debugniveau.",
+        "data": {
+          "debug_mqtt_msg": "Printerberichten loggen",
+          "debug_api_calls": "Cloudverzoeken loggen"
+        },
+        "data_description": {
+          "debug_mqtt_msg": "Elk bericht dat de printer stuurt. De sleutel van de printer wordt verborgen.",
+          "debug_api_calls": "Elk verzoek aan de Anycubic-cloud."
+        }
+      },
+      "energy": {
+        "title": "Energie en stroomkosten",
+        "description": "Telt de stroom van elke print op bij de kosten, gemeten door een slimme stekker aan de printer. Energie die wordt verbruikt terwijl precies één printer van dit item print, wordt aan die print toegerekend.",
+        "data": {
+          "energy_sensor": "Energiesensor",
+          "energy_price_per_kwh": "Prijs per kWh",
+          "energy_price_entity": "Prijsentiteit"
+        },
+        "data_description": {
+          "energy_sensor": "De energiesensor van de stekker (Wh, kWh of MWh). Maak het veld leeg om de functie uit te zetten.",
+          "energy_price_per_kwh": "Een vaste prijs per kWh in je valuta; 0 betekent niet ingesteld.",
+          "energy_price_entity": "Optioneel: een sensor, numerieke invoer of nummer met de actuele prijs per kWh. Wordt gebruikt in plaats van de vaste prijs zolang die een getal bevat."
+        }
+      }
+    },
+    "error": {
+      "lan_host_required": "Voer het IP-adres of de hostnaam van de printer in.",
+      "lan_printer_in_cloud_mode": "De printer antwoordde, maar LAN Mode staat uit. Open op de printer Settings → Network, zet LAN Mode aan en probeer het opnieuw.",
+      "lan_unsupported_printer": "De printer antwoordde met iets wat deze integratie niet kan gebruiken. Oudere modellen (Kobra 2 en eerder) hebben geen LAN Mode.",
+      "lan_unreachable": "Er antwoordde geen printer op dit adres. Controleer of de printer aanstaat, niet in slaapstand is en op hetzelfde netwerk zit.",
+      "lan_different_printer": "Op dit adres antwoordde een andere printer. Stel een nieuw item in om nog een printer toe te voegen.",
+      "invalid_card_config": "De kaartinstellingen moeten instellingsnamen aan waarden koppelen."
+    }
+  },
+  "selector": {
+    "mqtt_connect_mode": {
+      "options": {
+        "1": "Tijdens het printen",
+        "2": "Tijdens het printen of drogen",
+        "3": "Zolang de printer online is",
+        "4": "Altijd",
+        "5": "Nooit"
+      }
+    },
+    "region": {
+      "options": {
+        "international": "Internationaal (anycubic.com)",
+        "china": "China (anycubicloud.com)"
+      }
+    }
+  },
+  "issues": {
+    "cloud_credentials_unavailable": {
+      "title": "Anycubic-cloudfuncties zijn niet beschikbaar",
+      "description": "De Anycubic-app-inloggegevens worden tijdens het draaien gelezen uit het Python-pakket {package}, dat niet kon worden geladen of onvolledig is. Printers in LAN Mode blijven werken; items die de Anycubic-cloud nodig hebben, wachten tot die beschikbaar is. Je items en hun instellingen blijven ongewijzigd. Meestal helpt het om de integratie opnieuw te installeren en daarna Home Assistant te herstarten."
+    },
+    "token_expiring": {
+      "title": "Het Anycubic-token van {name} verloopt binnenkort",
+      "description": "Het token dat {name} gebruikt, verloopt over {days} dagen. Anycubic-tokens zijn ongeveer 90 dagen geldig en kunnen niet automatisch worden vernieuwd. Kopieer een nieuw token (hulpmiddelen: [macOS]({tool_macos}), [Windows]({tool_windows}), [browser]({tool_browser})) en voer het in via [herauthenticatie]({reauth_url})."
+    }
+  },
+  "exceptions": {
+    "lan_mode_off": {
+      "message": "LAN Mode staat uit voor dit item. Zet het aan in de opties van het item."
+    },
+    "lan_mode_disabled": {
+      "message": "De printer antwoordde, maar LAN Mode staat uit op de printer."
+    },
+    "lan_unsupported_printer": {
+      "message": "Deze integratie kan het antwoord van de printer niet gebruiken."
+    },
+    "lan_unreachable": {
+      "message": "Er antwoordde geen printer op het LAN Mode-adres."
+    },
+    "lan_connection_lost": {
+      "message": "De printer antwoordt niet via LAN."
+    },
+    "printer_not_connected": {
+      "message": "De printer is niet verbonden."
+    },
+    "printer_error": {
+      "message": "De printer weigerde de opdracht: {message}"
+    },
+    "printer_printing": {
+      "message": "Niet mogelijk tijdens een print."
+    },
+    "cloud_only_control": {
+      "message": "Dit kan alleen via de Anycubic-cloud, en die kan een printer in LAN Mode niet bereiken."
+    },
+    "cloud_only_action": {
+      "message": "De actie {action} heeft de Anycubic-cloud nodig, die een printer in LAN Mode niet kan gebruiken."
+    },
+    "speed_mode_unavailable": {
+      "message": "De printer biedt deze snelheidsmodus niet aan voor deze printtaak. Via LAN geeft de printer geen snelheidsmodi op."
+    },
+    "printer_not_busy": {
+      "message": "De printer is niet bezig."
+    },
+    "no_job": {
+      "message": "Er is geen printtaak."
+    },
+    "job_not_in_progress": {
+      "message": "De printtaak loopt niet."
+    },
+    "config_entry_not_found": {
+      "message": "Er bestaat geen Anycubic-item met deze ID."
+    },
+    "config_entry_not_loaded": {
+      "message": "Het Anycubic-item is niet geladen."
+    },
+    "one_printer_at_a_time": {
+      "message": "Kies één printerapparaat tegelijk."
+    },
+    "printer_not_found": {
+      "message": "De printer is niet gevonden in dit item."
+    },
+    "gcode_read_failed": {
+      "message": "Het geüploade bestand kon niet worden gelezen."
+    },
+    "printer_busy": {
+      "message": "De printer is bezig."
+    },
+    "mqtt_connect_timeout": {
+      "message": "De live verbinding met de Anycubic-cloud kon niet worden geopend. Zet de handmatige MQTT-verbinding aan en probeer het opnieuw."
+    },
+    "file_list_unavailable": {
+      "message": "De bestandslijst “{source}” kan niet worden opgehaald via de huidige verbinding van deze printer."
+    },
+    "cloud_credentials_unavailable": {
+      "message": "De Anycubic-app-inloggegevens konden niet worden geladen, dus dit item kan de Anycubic-cloud nog niet bereiken. De instellingen blijven bewaard."
+    },
+    "no_token": {
+      "message": "Dit item heeft geen Anycubic-token."
+    },
+    "token_rejected": {
+      "message": "Anycubic accepteert het token van dit item niet meer."
+    },
+    "cloud_read_error": {
+      "message": "Anycubic antwoordde met iets wat deze integratie niet kon lezen. Dit is een fout in de integratie; meld het met je printermodel en firmware."
+    },
+    "cloud_unavailable": {
+      "message": "De Anycubic-cloud antwoordt niet: {error}"
+    },
+    "cloud_not_available": {
+      "message": "De Anycubic-cloud is niet beschikbaar voor deze printer."
+    },
+    "printer_not_in_cloud": {
+      "message": "De Anycubic-cloud kan een printer van dit item niet leveren. Een printer in LAN Mode verlaat het Anycubic-account: zet om hem zo te gebruiken LAN Mode aan in de opties van het item en voer het adres van de printer in."
+    },
+    "printer_removed": {
+      "message": "Volgens de Anycubic-cloud is deze printer uit het account verwijderd, wat LAN Mode doet."
+    },
+    "no_printers": {
+      "message": "Dit item omvat geen printers."
+    },
+    "cloud_error": {
+      "message": "De Anycubic-cloud weigerde het verzoek: {message}"
+    },
+    "cloud_file_delete_failed": {
+      "message": "De Anycubic-cloud heeft het bestand niet verwijderd."
+    },
+    "cloud_storage_full": {
+      "message": "Er is niet genoeg vrije ruimte in de Anycubic-cloudopslag voor dit bestand."
+    },
+    "slots_required": {
+      "message": "Deze printer heeft een ACE: geef één slot per kleur van het bestand op."
+    },
+    "slots_not_allowed": {
+      "message": "Deze printer heeft geen ACE: laat de slots weg."
+    },
+    "slot_not_on_ace": {
+      "message": "Een gekozen slot zit niet op een verbonden ACE (slots 1-4 zitten op de eerste ACE, 5-8 op de tweede)."
+    },
+    "slot_mapping_failed": {
+      "message": "De slots passen niet bij het bestand: {message}"
+    }
+  },
+  "services": {
+    "multi_color_box_set_slot_pla": {
+      "name": "ACE-slot instellen op PLA",
+      "description": "Legt PLA en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_petg": {
+      "name": "ACE-slot instellen op PETG",
+      "description": "Legt PETG en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_abs": {
+      "name": "ACE-slot instellen op ABS",
+      "description": "Legt ABS en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_pacf": {
+      "name": "ACE-slot instellen op PA-CF",
+      "description": "Legt PA-CF en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_pc": {
+      "name": "ACE-slot instellen op PC",
+      "description": "Legt PC en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_asa": {
+      "name": "ACE-slot instellen op ASA",
+      "description": "Legt ASA en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_hips": {
+      "name": "ACE-slot instellen op HIPS",
+      "description": "Legt HIPS en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_pa": {
+      "name": "ACE-slot instellen op PA",
+      "description": "Legt PA en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_pla_se": {
+      "name": "ACE-slot instellen op PLA SE",
+      "description": "Legt PLA SE en een kleur vast voor één ACE-slot, zoals wanneer je het slot handmatig in de slicer bewerkt.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "slot_color_red": {
+          "name": "Rood",
+          "description": "Roodwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_green": {
+          "name": "Groen",
+          "description": "Groenwaarde van de filamentkleur, 0 tot en met 255."
+        },
+        "slot_color_blue": {
+          "name": "Blauw",
+          "description": "Blauwwaarde van de filamentkleur, 0 tot en met 255."
+        }
+      }
+    },
+    "multi_color_box_filament_extrude": {
+      "name": "Filament invoeren uit een ACE-slot",
+      "description": "Duwt het filament van één ACE-slot naar de printkop, of beëindigt een invoer. Beëindig elke invoer met een volgende aanroep.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        },
+        "slot_number": {
+          "name": "Slot",
+          "description": "Slotnummer op die ACE, 1 tot en met 4."
+        },
+        "finished": {
+          "name": "Invoer beëindigen",
+          "description": "Aan om een lopende invoer te beëindigen; uit om er een te starten."
+        }
+      }
+    },
+    "multi_color_box_filament_retract": {
+      "name": "ACE-filament terugtrekken",
+      "description": "Trekt het geladen filament terug in de ACE.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "box_id": {
+          "name": "ACE-eenheid",
+          "description": "Welke ACE: 0 voor de eerste, 1 voor de tweede."
+        }
+      }
+    },
+    "print_and_upload_save_in_cloud": {
+      "name": "Uploaden, in de cloud bewaren en printen",
+      "description": "Uploadt een gesliced bestand naar je Anycubic-cloudopslag en start de print. Vereist een Anycubic-account.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "slot_number": {
+          "name": "ACE-slots",
+          "description": "Eén ACE-slot per kleur van het bestand, in de kleurvolgorde van het bestand: 1–4 op de eerste ACE, 5–8 op de tweede. Laat leeg bij printers zonder ACE."
+        },
+        "uploaded_gcode_file": {
+          "name": "Gesliced bestand",
+          "description": "Het geslicede bestand om te printen."
+        }
+      }
+    },
+    "print_and_upload_no_cloud_save": {
+      "name": "Uploaden en één keer printen",
+      "description": "Uploadt een gesliced bestand voor één print en start die; de cloud verwijdert het bestand daarna. Vereist een Anycubic-account.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "slot_number": {
+          "name": "ACE-slots",
+          "description": "Eén ACE-slot per kleur van het bestand, in de kleurvolgorde van het bestand: 1–4 op de eerste ACE, 5–8 op de tweede. Laat leeg bij printers zonder ACE."
+        },
+        "uploaded_gcode_file": {
+          "name": "Gesliced bestand",
+          "description": "Het geslicede bestand om te printen."
+        }
+      }
+    },
+    "print_local_file": {
+      "name": "Een bestand op de printer printen",
+      "description": "Start het printen van een bestand dat al in de interne opslag van de printer staat. Vereist een Anycubic-account.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "filename": {
+          "name": "Bestandsnaam",
+          "description": "De exacte naam van het bestand, zoals de bestandslijst die toont."
+        }
+      }
+    },
+    "delete_file_local": {
+      "name": "Een bestand van de printer verwijderen",
+      "description": "Verwijdert een bestand uit de interne opslag van de printer. Vereist een Anycubic-account.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "filename": {
+          "name": "Bestandsnaam",
+          "description": "De exacte naam van het bestand, zoals de bestandslijst die toont."
+        }
+      }
+    },
+    "delete_file_udisk": {
+      "name": "Een bestand van de USB-stick verwijderen",
+      "description": "Verwijdert een bestand van de USB-stick in de printer. Vereist een Anycubic-account.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "filename": {
+          "name": "Bestandsnaam",
+          "description": "De exacte naam van het bestand, zoals de bestandslijst die toont."
+        }
+      }
+    },
+    "delete_file_cloud": {
+      "name": "Een cloudbestand verwijderen",
+      "description": "Verwijdert een bestand uit je Anycubic-cloudopslag.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "file_id": {
+          "name": "Bestands-ID",
+          "description": "De numerieke ID van het cloudbestand."
+        }
+      }
+    },
+    "change_print_speed_mode": {
+      "name": "Printsnelheidsmodus wijzigen",
+      "description": "Zet de lopende print in een andere snelheidsmodus. Alleen modi die de printer opgeeft, zijn te kiezen.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "speed_mode": {
+          "name": "Snelheidsmodus",
+          "description": "Het nummer van de snelheidsmodus."
+        }
+      }
+    },
+    "change_print_target_nozzle_temperature": {
+      "name": "Nozzletemperatuur instellen",
+      "description": "Stelt de doeltemperatuur van de nozzle in, inactief of tijdens het printen.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "Doeltemperatuur in °C. De printer past zijn eigen grenzen toe."
+        }
+      }
+    },
+    "change_print_target_hotbed_temperature": {
+      "name": "Printbedtemperatuur instellen",
+      "description": "Stelt de doeltemperatuur van het printbed in, inactief of tijdens het printen.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "Doeltemperatuur in °C. De printer past zijn eigen grenzen toe."
+        }
+      }
+    },
+    "change_print_fan_speed": {
+      "name": "Koelventilator instellen",
+      "description": "Stelt de snelheid van de koelventilator voor de print in.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "speed": {
+          "name": "Snelheid",
+          "description": "Ventilatorsnelheid van 0 tot en met 100."
+        }
+      }
+    },
+    "change_print_aux_fan_speed": {
+      "name": "Hulpventilator instellen",
+      "description": "Stelt de snelheid van de extra koelventilator in.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "speed": {
+          "name": "Snelheid",
+          "description": "Ventilatorsnelheid van 0 tot en met 100."
+        }
+      }
+    },
+    "change_print_box_fan_speed": {
+      "name": "Behuizingsventilator instellen",
+      "description": "Stelt het niveau van de behuizingsventilator in.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "speed": {
+          "name": "Snelheid",
+          "description": "Ventilatorsnelheid van 0 tot en met 100."
+        }
+      }
+    },
+    "change_print_bottom_layers": {
+      "name": "Hars-bodemlagen instellen",
+      "description": "Wijzigt het aantal bodemlagen van de lopende harsprint.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "layers": {
+          "name": "Lagen",
+          "description": "Aantal bodemlagen."
+        }
+      }
+    },
+    "change_print_bottom_time": {
+      "name": "Hars-bodembelichting instellen",
+      "description": "Wijzigt de belichtingstijd van de bodemlagen van de lopende harsprint.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "time": {
+          "name": "Tijd",
+          "description": "Tijd in seconden."
+        }
+      }
+    },
+    "change_print_off_time": {
+      "name": "Hars-pauzetijd instellen",
+      "description": "Wijzigt hoe lang het licht uit blijft tussen de lagen van de lopende harsprint.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "time": {
+          "name": "Tijd",
+          "description": "Tijd in seconden."
+        }
+      }
+    },
+    "change_print_on_time": {
+      "name": "Hars-belichting instellen",
+      "description": "Wijzigt de belichtingstijd van de normale lagen van de lopende harsprint.",
+      "fields": {
+        "config_entry": {
+          "name": "Configuratie-item",
+          "description": "Het Anycubic-item waar de printer bij hoort."
+        },
+        "device_id": {
+          "name": "Printerapparaat",
+          "description": "Het apparaat van de printer (geen ACE-eenheid). Gaat voor op de printer-ID."
+        },
+        "printer_id": {
+          "name": "Printer-ID",
+          "description": "De numerieke ID van de printer, als alternatief voor het kiezen van het apparaat."
+        },
+        "time": {
+          "name": "Tijd",
+          "description": "Tijd in seconden."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_status": {
+        "name": "Huidige status",
+        "state": {
+          "moving": "In beweging",
+          "busy": "Bezig",
+          "available": "Beschikbaar",
+          "unknown": "Onbekend"
+        }
+      },
+      "last_error_code": {
+        "name": "Laatste foutcode"
+      },
+      "last_error": {
+        "name": "Laatste fout"
+      },
+      "job_name": {
+        "name": "Naam printtaak"
+      },
+      "job_progress": {
+        "name": "Printvoortgang %"
+      },
+      "job_time_elapsed": {
+        "name": "Verstreken printtijd"
+      },
+      "job_time_remaining": {
+        "name": "Resterende printtijd"
+      },
+      "job_state": {
+        "name": "Status printtaak",
+        "state": {
+          "printing": "Printen",
+          "paused": "Gepauzeerd",
+          "finished": "Voltooid",
+          "failed": "Mislukt of geannuleerd",
+          "downloading": "Downloaden",
+          "checking": "Controleren",
+          "preheating": "Voorverwarmen",
+          "slicing": "Slicen",
+          "levelling": "Nivelleren",
+          "idle": "Inactief",
+          "unknown": "Onbekend"
+        }
+      },
+      "job_eta": {
+        "name": "Verwachte eindtijd print"
+      },
+      "job_current_layer": {
+        "name": "Huidige laag"
+      },
+      "job_total_layers": {
+        "name": "Totaal aantal lagen"
+      },
+      "job_filament_used": {
+        "name": "Filamentverbruik print"
+      },
+      "axis_position_x": {
+        "name": "Koppositie X"
+      },
+      "axis_position_y": {
+        "name": "Koppositie Y"
+      },
+      "axis_position_z": {
+        "name": "Koppositie Z"
+      },
+      "external_spool_material": {
+        "name": "Materiaal externe spoel"
+      },
+      "curr_nozzle_temp": {
+        "name": "Nozzletemperatuur"
+      },
+      "curr_hotbed_temp": {
+        "name": "Printbedtemperatuur"
+      },
+      "target_nozzle_temp": {
+        "name": "Doeltemperatuur nozzle"
+      },
+      "target_hotbed_temp": {
+        "name": "Doeltemperatuur printbed"
+      },
+      "fan_speed_pct": {
+        "name": "Ventilatorsnelheid %"
+      },
+      "aux_fan_speed_pct": {
+        "name": "Snelheid hulpventilator"
+      },
+      "print_speed_pct": {
+        "name": "Printsnelheid %"
+      },
+      "job_speed_mode": {
+        "name": "Snelheidsmodus printtaak"
+      },
+      "job_filament_required": {
+        "name": "Benodigd filament print"
+      },
+      "job_filament_shortfall": {
+        "name": "Filamenttekort print"
+      },
+      "job_filament_runs_out_at": {
+        "name": "Filament op bij"
+      },
+      "job_cost": {
+        "name": "Kosten print"
+      },
+      "last_job_cost": {
+        "name": "Kosten laatste print"
+      },
+      "last_job_filament": {
+        "name": "Filament laatste print"
+      },
+      "filament_cost_total": {
+        "name": "Totale filamentkosten"
+      },
+      "nozzle_filament_total": {
+        "name": "Totaal filament door nozzle"
+      },
+      "nozzle_abrasive_filament": {
+        "name": "Abrasief filament door nozzle"
+      },
+      "nozzle_wear_percent": {
+        "name": "Nozzleslijtage"
+      },
+      "spool_inventory_remaining": {
+        "name": "Resterend filament op spoelen"
+      },
+      "spool_inventory_count": {
+        "name": "Aantal spoelen in voorraad"
+      },
+      "ace_spools": {
+        "name": "ACE-spoelen",
+        "state": {
+          "active": "Rapporteert",
+          "inactive": "Rapporteert niet"
+        }
+      },
+      "ace_loaded_slot": {
+        "name": "Geladen ACE-slot"
+      },
+      "ace_current_temperature": {
+        "name": "ACE-temperatuur"
+      },
+      "ace_humidity": {
+        "name": "ACE-luchtvochtigheid"
+      },
+      "dry_status_target_temperature": {
+        "name": "Doeltemperatuur drogen"
+      },
+      "dry_status_total_duration": {
+        "name": "Totale droogduur"
+      },
+      "dry_status_remaining_time": {
+        "name": "Resterende droogtijd"
+      },
+      "box_fan_level": {
+        "name": "Niveau behuizingsventilator"
+      },
+      "chamber_temperature": {
+        "name": "Temperatuur behuizing"
+      },
+      "ace_slot_1": {
+        "name": "ACE-slot 1"
+      },
+      "ace_slot_1_filament_remaining": {
+        "name": "ACE-slot 1 resterend filament"
+      },
+      "ace_slot_1_filament_remaining_percent": {
+        "name": "ACE-slot 1 resterend filament in procent"
+      },
+      "ace_slot_1_filament_used": {
+        "name": "ACE-slot 1 filamentverbruik"
+      },
+      "ace_slot_2": {
+        "name": "ACE-slot 2"
+      },
+      "ace_slot_2_filament_remaining": {
+        "name": "ACE-slot 2 resterend filament"
+      },
+      "ace_slot_2_filament_remaining_percent": {
+        "name": "ACE-slot 2 resterend filament in procent"
+      },
+      "ace_slot_2_filament_used": {
+        "name": "ACE-slot 2 filamentverbruik"
+      },
+      "ace_slot_3": {
+        "name": "ACE-slot 3"
+      },
+      "ace_slot_3_filament_remaining": {
+        "name": "ACE-slot 3 resterend filament"
+      },
+      "ace_slot_3_filament_remaining_percent": {
+        "name": "ACE-slot 3 resterend filament in procent"
+      },
+      "ace_slot_3_filament_used": {
+        "name": "ACE-slot 3 filamentverbruik"
+      },
+      "ace_slot_4": {
+        "name": "ACE-slot 4"
+      },
+      "ace_slot_4_filament_remaining": {
+        "name": "ACE-slot 4 resterend filament"
+      },
+      "ace_slot_4_filament_remaining_percent": {
+        "name": "ACE-slot 4 resterend filament in procent"
+      },
+      "ace_slot_4_filament_used": {
+        "name": "ACE-slot 4 filamentverbruik"
+      },
+      "ace_slot_5": {
+        "name": "ACE-slot 5"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "ACE-slot 5 resterend filament"
+      },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "ACE-slot 5 resterend filament in procent"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "ACE-slot 5 filamentverbruik"
+      },
+      "ace_slot_6": {
+        "name": "ACE-slot 6"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "ACE-slot 6 resterend filament"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "ACE-slot 6 resterend filament in procent"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "ACE-slot 6 filamentverbruik"
+      },
+      "ace_slot_7": {
+        "name": "ACE-slot 7"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "ACE-slot 7 resterend filament"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "ACE-slot 7 resterend filament in procent"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "ACE-slot 7 filamentverbruik"
+      },
+      "ace_slot_8": {
+        "name": "ACE-slot 8"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "ACE-slot 8 resterend filament"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "ACE-slot 8 resterend filament in procent"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "ACE-slot 8 filamentverbruik"
+      },
+      "secondary_ace_spools": {
+        "name": "Spoelen tweede ACE",
+        "state": {
+          "active": "Rapporteert",
+          "inactive": "Rapporteert niet"
+        }
+      },
+      "secondary_ace_loaded_slot": {
+        "name": "Geladen slot tweede ACE"
+      },
+      "secondary_ace_current_temperature": {
+        "name": "Temperatuur tweede ACE"
+      },
+      "secondary_ace_humidity": {
+        "name": "Luchtvochtigheid tweede ACE"
+      },
+      "secondary_dry_status_target_temperature": {
+        "name": "Doeltemperatuur drogen tweede ACE"
+      },
+      "secondary_dry_status_total_duration": {
+        "name": "Totale droogduur tweede ACE"
+      },
+      "secondary_dry_status_remaining_time": {
+        "name": "Resterende droogtijd tweede ACE"
+      },
+      "file_list_cloud": {
+        "name": "Bestandslijst (cloud)"
+      },
+      "file_list_local": {
+        "name": "Bestandslijst (lokaal)"
+      },
+      "file_list_udisk": {
+        "name": "Bestandslijst (USB-stick)"
+      },
+      "job_anti_alias_count": {
+        "name": "Anti-aliasing"
+      },
+      "job_bottom_layers": {
+        "name": "Bodemlagen"
+      },
+      "job_bottom_time": {
+        "name": "Belichtingstijd bodemlagen"
+      },
+      "job_model_height": {
+        "name": "Modelhoogte"
+      },
+      "job_off_time": {
+        "name": "Pauzetijd"
+      },
+      "job_on_time": {
+        "name": "Belichtingstijd"
+      },
+      "job_z_down_speed": {
+        "name": "Z-daalsnelheid"
+      },
+      "job_z_thick": {
+        "name": "Laagdikte"
+      },
+      "job_z_up_height": {
+        "name": "Z-hefhoogte"
+      },
+      "job_z_up_speed": {
+        "name": "Z-hefsnelheid"
+      },
+      "material_used_total": {
+        "name": "Totaal materiaalverbruik"
+      },
+      "print_count_total": {
+        "name": "Totaal aantal prints"
+      },
+      "print_time_total_hrs": {
+        "name": "Totale printtijd"
+      },
+      "job_energy": {
+        "name": "Energie print"
+      },
+      "job_electricity_cost": {
+        "name": "Stroomkosten print"
+      },
+      "last_job_energy": {
+        "name": "Energie laatste print"
+      },
+      "last_job_electricity_cost": {
+        "name": "Stroomkosten laatste print"
+      },
+      "last_job_total_cost": {
+        "name": "Totale kosten laatste print"
+      }
+    },
+    "binary_sensor": {
+      "printer_online": {
+        "name": "Printer online"
+      },
+      "is_available": {
+        "name": "Beschikbaar"
+      },
+      "is_busy": {
+        "name": "Bezig"
+      },
+      "job_in_progress": {
+        "name": "Print bezig"
+      },
+      "job_complete": {
+        "name": "Print voltooid"
+      },
+      "job_failed": {
+        "name": "Print mislukt"
+      },
+      "job_is_paused": {
+        "name": "Print gepauzeerd"
+      },
+      "axis_moving": {
+        "name": "As in beweging"
+      },
+      "axis_move_failed": {
+        "name": "Asbeweging geweigerd"
+      },
+      "external_spool_loaded": {
+        "name": "Externe spoel geladen"
+      },
+      "job_filament_insufficient": {
+        "name": "Onvoldoende filament voor print"
+      },
+      "dry_status_is_drying": {
+        "name": "Drogen actief"
+      },
+      "secondary_dry_status_is_drying": {
+        "name": "Drogen actief tweede ACE"
+      },
+      "mqtt_connection_active": {
+        "name": "MQTT-verbinding actief"
+      },
+      "lan_mode_active": {
+        "name": "LAN Mode actief"
+      }
+    },
+    "button": {
+      "pause_print": {
+        "name": "Print pauzeren"
+      },
+      "resume_print": {
+        "name": "Print hervatten"
+      },
+      "cancel_print": {
+        "name": "Print annuleren"
+      },
+      "request_axis_position": {
+        "name": "Koppositie opvragen"
+      },
+      "axis_home_xy": {
+        "name": "X en Y homen"
+      },
+      "axis_home_z": {
+        "name": "Z-as homen"
+      },
+      "axis_home_all": {
+        "name": "Alle assen homen"
+      },
+      "axis_move_x_plus": {
+        "name": "X plus bewegen"
+      },
+      "axis_move_x_minus": {
+        "name": "X min bewegen"
+      },
+      "axis_move_y_plus": {
+        "name": "Y plus bewegen"
+      },
+      "axis_move_y_minus": {
+        "name": "Y min bewegen"
+      },
+      "axis_move_z_plus": {
+        "name": "Z plus bewegen"
+      },
+      "axis_move_z_minus": {
+        "name": "Z min bewegen"
+      },
+      "axis_motors_off": {
+        "name": "Motoren vrijgeven"
+      },
+      "reset_nozzle_wear": {
+        "name": "Nozzleslijtage resetten"
+      },
+      "ace_refresh_spools": {
+        "name": "ACE-spoelen vernieuwen"
+      },
+      "ace_slot_1_feed": {
+        "name": "ACE-slot 1 invoeren"
+      },
+      "ace_slot_2_feed": {
+        "name": "ACE-slot 2 invoeren"
+      },
+      "ace_slot_3_feed": {
+        "name": "ACE-slot 3 invoeren"
+      },
+      "ace_slot_4_feed": {
+        "name": "ACE-slot 4 invoeren"
+      },
+      "ace_slot_5_feed": {
+        "name": "ACE-slot 5 invoeren"
+      },
+      "ace_slot_6_feed": {
+        "name": "ACE-slot 6 invoeren"
+      },
+      "ace_slot_7_feed": {
+        "name": "ACE-slot 7 invoeren"
+      },
+      "ace_slot_8_feed": {
+        "name": "ACE-slot 8 invoeren"
+      },
+      "ace_slot_1_reset_spool": {
+        "name": "ACE-slot 1 spoel resetten"
+      },
+      "ace_slot_2_reset_spool": {
+        "name": "ACE-slot 2 spoel resetten"
+      },
+      "ace_slot_3_reset_spool": {
+        "name": "ACE-slot 3 spoel resetten"
+      },
+      "ace_slot_4_reset_spool": {
+        "name": "ACE-slot 4 spoel resetten"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "ACE-slot 5 spoel resetten"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "ACE-slot 6 spoel resetten"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "ACE-slot 7 spoel resetten"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "ACE-slot 8 spoel resetten"
+      },
+      "ace_retract": {
+        "name": "ACE-filament terugtrekken"
+      },
+      "drying_start": {
+        "name": "Drogen starten"
+      },
+      "drying_stop": {
+        "name": "Drogen stoppen"
+      },
+      "drying_start_preset_1": {
+        "name": "Drogen starten met voorinstelling 1"
+      },
+      "drying_start_preset_2": {
+        "name": "Drogen starten met voorinstelling 2"
+      },
+      "drying_start_preset_3": {
+        "name": "Drogen starten met voorinstelling 3"
+      },
+      "drying_start_preset_4": {
+        "name": "Drogen starten met voorinstelling 4"
+      },
+      "secondary_ace_retract": {
+        "name": "Filament tweede ACE terugtrekken"
+      },
+      "secondary_drying_start": {
+        "name": "Drogen tweede ACE starten"
+      },
+      "secondary_drying_stop": {
+        "name": "Drogen tweede ACE stoppen"
+      },
+      "secondary_drying_start_preset_1": {
+        "name": "Drogen tweede ACE starten met voorinstelling 1"
+      },
+      "secondary_drying_start_preset_2": {
+        "name": "Drogen tweede ACE starten met voorinstelling 2"
+      },
+      "secondary_drying_start_preset_3": {
+        "name": "Drogen tweede ACE starten met voorinstelling 3"
+      },
+      "secondary_drying_start_preset_4": {
+        "name": "Drogen tweede ACE starten met voorinstelling 4"
+      },
+      "request_file_list_cloud": {
+        "name": "Bestandslijst opvragen (cloud)"
+      },
+      "request_file_list_local": {
+        "name": "Bestandslijst opvragen (lokaal)"
+      },
+      "request_file_list_udisk": {
+        "name": "Bestandslijst opvragen (USB-stick)"
+      },
+      "refresh_mqtt_connection": {
+        "name": "MQTT-verbinding vernieuwen"
+      }
+    },
+    "number": {
+      "set_target_nozzle_temp": {
+        "name": "Nozzletemperatuur instellen"
+      },
+      "set_target_hotbed_temp": {
+        "name": "Printbedtemperatuur instellen"
+      },
+      "set_fan_speed_pct": {
+        "name": "Ventilatorsnelheid instellen"
+      },
+      "set_aux_fan_speed_pct": {
+        "name": "Snelheid hulpventilator instellen"
+      },
+      "set_box_fan_level": {
+        "name": "Niveau behuizingsventilator instellen"
+      },
+      "ace_slot_1_spool_weight": {
+        "name": "ACE-slot 1 spoelgewicht"
+      },
+      "ace_slot_1_spool_price": {
+        "name": "ACE-slot 1 spoelprijs per kg"
+      },
+      "ace_slot_2_spool_weight": {
+        "name": "ACE-slot 2 spoelgewicht"
+      },
+      "ace_slot_2_spool_price": {
+        "name": "ACE-slot 2 spoelprijs per kg"
+      },
+      "ace_slot_3_spool_weight": {
+        "name": "ACE-slot 3 spoelgewicht"
+      },
+      "ace_slot_3_spool_price": {
+        "name": "ACE-slot 3 spoelprijs per kg"
+      },
+      "ace_slot_4_spool_weight": {
+        "name": "ACE-slot 4 spoelgewicht"
+      },
+      "ace_slot_4_spool_price": {
+        "name": "ACE-slot 4 spoelprijs per kg"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "ACE-slot 5 spoelgewicht"
+      },
+      "ace_slot_5_spool_price": {
+        "name": "ACE-slot 5 spoelprijs per kg"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "ACE-slot 6 spoelgewicht"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "ACE-slot 6 spoelprijs per kg"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "ACE-slot 7 spoelgewicht"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "ACE-slot 7 spoelprijs per kg"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "ACE-slot 8 spoelgewicht"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "ACE-slot 8 spoelprijs per kg"
+      },
+      "drying_set_temperature": {
+        "name": "Droogtemperatuur"
+      },
+      "drying_set_duration": {
+        "name": "Droogduur"
+      }
+    },
+    "select": {
+      "axis_step": {
+        "name": "Stapgrootte assen"
+      },
+      "set_speed_mode": {
+        "name": "Printsnelheidsmodus"
+      }
+    },
+    "switch": {
+      "ai_detection_enabled": {
+        "name": "AI-foutdetectie"
+      },
+      "multi_color_box_runout_refill": {
+        "name": "ACE automatisch bijvullen"
+      },
+      "secondary_multi_color_box_runout_refill": {
+        "name": "Tweede ACE automatisch bijvullen"
+      },
+      "manual_mqtt_connection_enabled": {
+        "name": "Handmatige MQTT-verbinding"
+      }
+    },
+    "light": {
+      "printer_light": {
+        "name": "Printerverlichting"
+      }
+    },
+    "update": {
+      "fw_version": {
+        "name": "Printerfirmware"
+      },
+      "multi_color_box_fw_version": {
+        "name": "ACE-firmware"
+      },
+      "secondary_multi_color_box_fw_version": {
+        "name": "Firmware tweede ACE"
+      }
+    },
+    "camera": {
+      "camera": {
+        "name": "Camera"
+      },
+      "cloud_camera": {
+        "name": "Cloudcamera"
+      }
+    },
+    "image": {
+      "job_image_url": {
+        "name": "Printvoorbeeld"
+      }
+    }
+  }
+}

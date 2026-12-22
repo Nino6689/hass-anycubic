@@ -1,0 +1,1784 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Comment Home Assistant doit-il joindre l'imprimante ?",
+        "menu_options": {
+          "cloud": "Via mon compte Anycubic",
+          "local": "Directement sur mon réseau (LAN Mode)"
+        }
+      },
+      "cloud": {
+        "title": "Compte Anycubic",
+        "description": "Collez le jeton d'accès d'Anycubic Slicer Next (ou toute la section du fichier de configuration qui le contient). Home Assistant s'en sert pour se connecter et ne vous demande jamais votre mot de passe.",
+        "data": {
+          "user_token": "Jeton d'accès",
+          "user_device_id": "ID de l'appareil Android",
+          "region": "Région Anycubic"
+        },
+        "data_description": {
+          "user_token": "Le jeton, ou un texte qui le contient. Les guillemets et le texte de configuration autour sont supprimés.",
+          "user_device_id": "Uniquement pour un jeton issu de l'application Android. Sinon, laissez vide.",
+          "region": "Le service Anycubic auquel appartient votre compte. Les comptes ne sont pas partagés entre les deux."
+        }
+      },
+      "printer": {
+        "title": "Choisir les imprimantes",
+        "description": "Choisissez les imprimantes de votre compte Anycubic que cette entrée doit couvrir.",
+        "data": {
+          "printer_ids": "Imprimantes"
+        }
+      },
+      "local": {
+        "title": "Imprimante en LAN Mode",
+        "description": "Activez d'abord le LAN Mode sur l'imprimante (Settings → Network → LAN Mode). L'imprimante fonctionne alors sans le cloud Anycubic.",
+        "data": {
+          "lan_host": "Adresse de l'imprimante"
+        },
+        "data_description": {
+          "lan_host": "L'adresse de l'imprimante sur votre réseau, par exemple 192.168.1.50. Vous la trouverez sur l'imprimante sous Settings → Network."
+        }
+      },
+      "confirm_discovery": {
+        "title": "Imprimante Anycubic trouvée",
+        "description": "Une imprimante Anycubic a été trouvée à l'adresse {host}. Voulez-vous la configurer ?"
+      },
+      "reauth_or_choose_printer": {
+        "title": "Que voulez-vous modifier ?",
+        "menu_options": {
+          "reauth": "Remplacer le jeton Anycubic",
+          "printer": "Choisir les imprimantes",
+          "connection": "Connexion (LAN Mode)"
+        }
+      },
+      "connection": {
+        "title": "Connexion",
+        "description": "Modifiez la façon dont Home Assistant joint l'imprimante.",
+        "data": {
+          "lan_mode_enabled": "Utiliser le LAN Mode",
+          "lan_host": "Adresse de l'imprimante"
+        },
+        "data_description": {
+          "lan_mode_enabled": "Communiquer directement avec l'imprimante sur votre réseau. Le LAN Mode doit aussi être activé sur l'imprimante.",
+          "lan_host": "L'adresse de l'imprimante sur votre réseau, par exemple 192.168.1.50. Vous la trouverez sur l'imprimante sous Settings → Network."
+        }
+      },
+      "auth_mode_pick": {
+        "title": "Type de jeton",
+        "menu_options": {
+          "auth_mode_web": "Jeton du site web Anycubic",
+          "auth_mode_slicer": "Jeton d'Anycubic Slicer Next",
+          "auth_mode_android": "Jeton de l'application Android"
+        }
+      },
+      "auth_mode_web": {
+        "title": "Jeton du site web",
+        "data": {
+          "user_token": "Jeton d'accès"
+        }
+      },
+      "auth_mode_slicer": {
+        "title": "Jeton du trancheur",
+        "data": {
+          "user_token": "Jeton d'accès"
+        }
+      },
+      "auth_mode_android": {
+        "title": "Jeton de l'application Android",
+        "data": {
+          "user_token": "Jeton d'accès",
+          "user_device_id": "ID de l'appareil Android"
+        }
+      }
+    },
+    "error": {
+      "lan_host_required": "Saisissez l'adresse IP ou le nom d'hôte de l'imprimante.",
+      "lan_printer_in_cloud_mode": "L'imprimante a répondu, mais le LAN Mode est désactivé. Sur l'imprimante, ouvrez Settings → Network, activez le LAN Mode, puis réessayez.",
+      "lan_unsupported_printer": "L'imprimante a répondu quelque chose que cette intégration ne peut pas utiliser. Les modèles plus anciens (Kobra 2 et antérieurs) n'ont pas de LAN Mode.",
+      "lan_unreachable": "Aucune imprimante n'a répondu à cette adresse. Vérifiez que l'imprimante est allumée, sortie de veille et sur le même réseau.",
+      "lan_different_printer": "Une autre imprimante a répondu à cette adresse. Pour ajouter une autre imprimante, configurez plutôt une nouvelle entrée.",
+      "invalid_token_format": "Aucun jeton n'a été trouvé dans ce que vous avez collé.",
+      "token_expired": "Ce jeton a expiré. Reconnectez-vous à Anycubic Slicer Next et copiez le nouveau.",
+      "token_corrupted": "Ce jeton est endommagé : sa signature ne correspond pas. Copiez-le à nouveau, en entier.",
+      "invalid_auth": "Anycubic n'a pas accepté ce jeton.",
+      "wrong_token_type": "Ce n'est pas un jeton d'accès. Copiez le jeton d'accès d'Anycubic Slicer Next.",
+      "cannot_read_response": "Anycubic a répondu quelque chose que cette intégration n'a pas pu lire. C'est un défaut de l'intégration ; veuillez le signaler en indiquant le modèle de votre imprimante et son micrologiciel.",
+      "cannot_connect": "Impossible de joindre le cloud Anycubic. Réessayez dans un instant.",
+      "no_printers": "Choisissez au moins une imprimante. Si la liste est vide, le compte n'a aucune imprimante - une imprimante en LAN Mode quitte le compte.",
+      "invalid_printer": "Anycubic n'a pas pu fournir les détails d'une imprimante choisie. Une imprimante en LAN Mode quitte le compte."
+    },
+    "abort": {
+      "already_configured": "Cette imprimante est déjà configurée. Si son adresse a changé, l'entrée utilise désormais la nouvelle.",
+      "reconfigure_successful": "Les paramètres ont été enregistrés et l'imprimante reconnectée.",
+      "cloud_credentials_unavailable": "Les identifiants d'application Anycubic dont cette intégration a besoin n'ont pas pu être chargés ; les comptes Anycubic ne sont donc pas utilisables pour le moment. Consultez la notification de réparation pour plus de détails.",
+      "reauth_successful": "Le nouveau jeton a été enregistré et l'entrée redémarrée.",
+      "wrong_account": "Ce jeton appartient à un autre compte Anycubic que celui de l'entrée."
+    }
+  },
+  "options": {
+    "step": {
+      "options_menu": {
+        "title": "Options",
+        "menu_options": {
+          "mqtt": "Connexion au cloud",
+          "drying": "Préréglages de séchage",
+          "local": "LAN Mode",
+          "card_config": "Carte du panneau latéral",
+          "energy": "Énergie et coût de l'électricité",
+          "debug": "Journalisation de débogage"
+        }
+      },
+      "mqtt": {
+        "title": "Connexion au cloud",
+        "description": "Quand garder ouverte la connexion en direct au cloud Anycubic. Utilisé par les entrées cloud.",
+        "data": {
+          "mqtt_connect_mode": "Rester connecté"
+        }
+      },
+      "drying": {
+        "title": "Préréglages de séchage",
+        "description": "Jusqu'à quatre programmes de séchage fixes pour l'ACE. Chaque préréglage complet a son propre bouton de démarrage.",
+        "data": {
+          "drying_preset_duration_1": "Durée du préréglage 1 (minutes)",
+          "drying_preset_temperature_1": "Température du préréglage 1 (°C)",
+          "drying_preset_duration_2": "Durée du préréglage 2 (minutes)",
+          "drying_preset_temperature_2": "Température du préréglage 2 (°C)",
+          "drying_preset_duration_3": "Durée du préréglage 3 (minutes)",
+          "drying_preset_temperature_3": "Température du préréglage 3 (°C)",
+          "drying_preset_duration_4": "Durée du préréglage 4 (minutes)",
+          "drying_preset_temperature_4": "Température du préréglage 4 (°C)"
+        },
+        "data_description": {
+          "drying_preset_duration_1": "Durée de séchage du préréglage 1. Renseignez les deux valeurs d'un préréglage pour obtenir son bouton.",
+          "drying_preset_temperature_1": "La température de séchage du préréglage 1.",
+          "drying_preset_duration_2": "Durée de séchage du préréglage 2. Renseignez les deux valeurs d'un préréglage pour obtenir son bouton.",
+          "drying_preset_temperature_2": "La température de séchage du préréglage 2.",
+          "drying_preset_duration_3": "Durée de séchage du préréglage 3. Renseignez les deux valeurs d'un préréglage pour obtenir son bouton.",
+          "drying_preset_temperature_3": "La température de séchage du préréglage 3.",
+          "drying_preset_duration_4": "Durée de séchage du préréglage 4. Renseignez les deux valeurs d'un préréglage pour obtenir son bouton.",
+          "drying_preset_temperature_4": "La température de séchage du préréglage 4."
+        }
+      },
+      "local": {
+        "title": "LAN Mode",
+        "description": "Modifiez la façon dont Home Assistant joint l'imprimante.",
+        "data": {
+          "lan_mode_enabled": "Utiliser le LAN Mode",
+          "lan_host": "Adresse de l'imprimante"
+        },
+        "data_description": {
+          "lan_mode_enabled": "Communiquer directement avec l'imprimante sur votre réseau. Le LAN Mode doit aussi être activé sur l'imprimante.",
+          "lan_host": "L'adresse de l'imprimante sur votre réseau, par exemple 192.168.1.50. Vous la trouverez sur l'imprimante sous Settings → Network."
+        }
+      },
+      "card_config": {
+        "title": "Carte du panneau latéral",
+        "description": "Paramètres de la carte d'imprimante affichée dans le panneau latéral, en YAML.",
+        "data": {
+          "card_config": "Paramètres de la carte"
+        }
+      },
+      "debug": {
+        "title": "Journalisation de débogage",
+        "description": "Écrire plus de détails dans le journal de Home Assistant, au niveau débogage.",
+        "data": {
+          "debug_mqtt_msg": "Journaliser les messages de l'imprimante",
+          "debug_api_calls": "Journaliser les requêtes au cloud"
+        },
+        "data_description": {
+          "debug_mqtt_msg": "Chaque message envoyé par l'imprimante. La clé de l'imprimante est masquée.",
+          "debug_api_calls": "Chaque requête au cloud Anycubic."
+        }
+      },
+      "energy": {
+        "title": "Énergie et coût de l'électricité",
+        "description": "Ajoute l'électricité de chaque impression à son coût, d'après une prise connectée qui mesure l'imprimante. L'énergie consommée pendant qu'une seule imprimante de cette entrée imprime est attribuée à cette impression.",
+        "data": {
+          "energy_sensor": "Capteur d'énergie",
+          "energy_price_per_kwh": "Prix par kWh",
+          "energy_price_entity": "Entité de prix"
+        },
+        "data_description": {
+          "energy_sensor": "Le capteur d'énergie de la prise (Wh, kWh ou MWh). Videz-le pour désactiver la fonction.",
+          "energy_price_per_kwh": "Un prix fixe par kWh dans votre devise ; 0 signifie non défini.",
+          "energy_price_entity": "Facultatif : un capteur, une entrée numérique ou un nombre contenant le prix actuel par kWh. Utilisé à la place du prix fixe tant qu'il contient un nombre."
+        }
+      }
+    },
+    "error": {
+      "lan_host_required": "Saisissez l'adresse IP ou le nom d'hôte de l'imprimante.",
+      "lan_printer_in_cloud_mode": "L'imprimante a répondu, mais le LAN Mode est désactivé. Sur l'imprimante, ouvrez Settings → Network, activez le LAN Mode, puis réessayez.",
+      "lan_unsupported_printer": "L'imprimante a répondu quelque chose que cette intégration ne peut pas utiliser. Les modèles plus anciens (Kobra 2 et antérieurs) n'ont pas de LAN Mode.",
+      "lan_unreachable": "Aucune imprimante n'a répondu à cette adresse. Vérifiez que l'imprimante est allumée, sortie de veille et sur le même réseau.",
+      "lan_different_printer": "Une autre imprimante a répondu à cette adresse. Pour ajouter une autre imprimante, configurez plutôt une nouvelle entrée.",
+      "invalid_card_config": "Les paramètres de la carte doivent associer des noms de paramètres à des valeurs."
+    }
+  },
+  "selector": {
+    "mqtt_connect_mode": {
+      "options": {
+        "1": "Pendant l'impression",
+        "2": "Pendant l'impression ou le séchage",
+        "3": "Tant que l'imprimante est en ligne",
+        "4": "Toujours",
+        "5": "Jamais"
+      }
+    },
+    "region": {
+      "options": {
+        "international": "International (anycubic.com)",
+        "china": "Chine (anycubicloud.com)"
+      }
+    }
+  },
+  "issues": {
+    "cloud_credentials_unavailable": {
+      "title": "Les fonctions du cloud Anycubic sont indisponibles",
+      "description": "Les identifiants d'application Anycubic sont lus à l'exécution depuis le paquet Python {package}, qui n'a pas pu être chargé ou est incomplet. Les imprimantes en LAN Mode continuent de fonctionner ; les entrées qui ont besoin du cloud Anycubic attendent qu'il soit disponible. Vos entrées et leurs paramètres sont inchangés. Réinstaller l'intégration, puis redémarrer Home Assistant, règle généralement le problème."
+    },
+    "token_expiring": {
+      "title": "Le jeton Anycubic de {name} expire bientôt",
+      "description": "Le jeton utilisé par {name} expire dans {days} jours. Les jetons Anycubic durent environ 90 jours et ne peuvent pas être renouvelés automatiquement. Copiez un nouveau jeton (outils : [macOS]({tool_macos}), [Windows]({tool_windows}), [navigateur]({tool_browser})) et saisissez-le via la [ré-authentification]({reauth_url})."
+    }
+  },
+  "exceptions": {
+    "lan_mode_off": {
+      "message": "Le LAN Mode est désactivé pour cette entrée. Activez-le dans les options de l'entrée."
+    },
+    "lan_mode_disabled": {
+      "message": "L'imprimante a répondu, mais le LAN Mode est désactivé sur l'imprimante."
+    },
+    "lan_unsupported_printer": {
+      "message": "Cette intégration ne peut pas utiliser la réponse de l'imprimante."
+    },
+    "lan_unreachable": {
+      "message": "Aucune imprimante n'a répondu à l'adresse du LAN Mode."
+    },
+    "lan_connection_lost": {
+      "message": "L'imprimante ne répond pas sur le LAN."
+    },
+    "printer_not_connected": {
+      "message": "L'imprimante n'est pas connectée."
+    },
+    "printer_error": {
+      "message": "L'imprimante a refusé la commande : {message}"
+    },
+    "printer_printing": {
+      "message": "Impossible pendant une impression."
+    },
+    "cloud_only_control": {
+      "message": "Ceci n'est possible que via le cloud Anycubic, qui ne peut pas joindre une imprimante en LAN Mode."
+    },
+    "cloud_only_action": {
+      "message": "L'action {action} nécessite le cloud Anycubic, qu'une imprimante en LAN Mode ne peut pas utiliser."
+    },
+    "speed_mode_unavailable": {
+      "message": "L'imprimante ne propose pas ce mode de vitesse pour cette tâche. Sur le LAN, l'imprimante n'indique aucun mode de vitesse."
+    },
+    "printer_not_busy": {
+      "message": "L'imprimante n'est pas occupée."
+    },
+    "no_job": {
+      "message": "Il n'y a aucune tâche d'impression."
+    },
+    "job_not_in_progress": {
+      "message": "La tâche d'impression n'est pas en cours."
+    },
+    "config_entry_not_found": {
+      "message": "Aucune entrée Anycubic avec cet ID n'existe."
+    },
+    "config_entry_not_loaded": {
+      "message": "L'entrée Anycubic n'est pas chargée."
+    },
+    "one_printer_at_a_time": {
+      "message": "Choisissez un seul appareil imprimante à la fois."
+    },
+    "printer_not_found": {
+      "message": "L'imprimante est introuvable dans cette entrée."
+    },
+    "gcode_read_failed": {
+      "message": "Le fichier envoyé n'a pas pu être lu."
+    },
+    "printer_busy": {
+      "message": "L'imprimante est occupée."
+    },
+    "mqtt_connect_timeout": {
+      "message": "La connexion en direct au cloud Anycubic n'a pas pu être ouverte. Activez la connexion MQTT manuelle, puis réessayez."
+    },
+    "file_list_unavailable": {
+      "message": "La liste de fichiers « {source} » ne peut pas être récupérée avec la connexion actuelle de cette imprimante."
+    },
+    "cloud_credentials_unavailable": {
+      "message": "Les identifiants d'application Anycubic n'ont pas pu être chargés ; cette entrée ne peut donc pas encore joindre le cloud Anycubic. Ses paramètres sont conservés."
+    },
+    "no_token": {
+      "message": "Cette entrée n'a pas de jeton Anycubic."
+    },
+    "token_rejected": {
+      "message": "Anycubic n'accepte plus le jeton de cette entrée."
+    },
+    "cloud_read_error": {
+      "message": "Anycubic a répondu quelque chose que cette intégration n'a pas pu lire. C'est un défaut de l'intégration ; veuillez le signaler en indiquant le modèle de votre imprimante et son micrologiciel."
+    },
+    "cloud_unavailable": {
+      "message": "Le cloud Anycubic ne répond pas : {error}"
+    },
+    "cloud_not_available": {
+      "message": "Le cloud Anycubic n'est pas disponible pour cette imprimante."
+    },
+    "printer_not_in_cloud": {
+      "message": "Le cloud Anycubic ne peut pas fournir une imprimante de cette entrée. Une imprimante en LAN Mode quitte le compte Anycubic : pour l'utiliser ainsi, activez le LAN Mode dans les options de l'entrée et saisissez l'adresse de l'imprimante."
+    },
+    "printer_removed": {
+      "message": "Le cloud Anycubic indique que cette imprimante a été retirée du compte, ce que fait le LAN Mode."
+    },
+    "no_printers": {
+      "message": "Cette entrée ne couvre aucune imprimante."
+    },
+    "cloud_error": {
+      "message": "Le cloud Anycubic a refusé la requête : {message}"
+    },
+    "cloud_file_delete_failed": {
+      "message": "Le cloud Anycubic n'a pas supprimé le fichier."
+    },
+    "cloud_storage_full": {
+      "message": "Il n'y a pas assez d'espace libre dans le stockage cloud Anycubic pour ce fichier."
+    },
+    "slots_required": {
+      "message": "Cette imprimante a un ACE : indiquez un emplacement par couleur du fichier."
+    },
+    "slots_not_allowed": {
+      "message": "Cette imprimante n'a pas d'ACE : n'indiquez aucun emplacement."
+    },
+    "slot_not_on_ace": {
+      "message": "Un emplacement choisi n'est sur aucun ACE connecté (les emplacements 1-4 sont sur le premier ACE, 5-8 sur le deuxième)."
+    },
+    "slot_mapping_failed": {
+      "message": "Les emplacements ne correspondent pas au fichier : {message}"
+    }
+  },
+  "services": {
+    "multi_color_box_set_slot_pla": {
+      "name": "Définir l'emplacement ACE sur PLA",
+      "description": "Enregistre PLA et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_petg": {
+      "name": "Définir l'emplacement ACE sur PETG",
+      "description": "Enregistre PETG et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_abs": {
+      "name": "Définir l'emplacement ACE sur ABS",
+      "description": "Enregistre ABS et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_pacf": {
+      "name": "Définir l'emplacement ACE sur PA-CF",
+      "description": "Enregistre PA-CF et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_pc": {
+      "name": "Définir l'emplacement ACE sur PC",
+      "description": "Enregistre PC et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_asa": {
+      "name": "Définir l'emplacement ACE sur ASA",
+      "description": "Enregistre ASA et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_hips": {
+      "name": "Définir l'emplacement ACE sur HIPS",
+      "description": "Enregistre HIPS et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_pa": {
+      "name": "Définir l'emplacement ACE sur PA",
+      "description": "Enregistre PA et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_set_slot_pla_se": {
+      "name": "Définir l'emplacement ACE sur PLA SE",
+      "description": "Enregistre PLA SE et une couleur pour un emplacement ACE, comme lorsque vous modifiez l'emplacement à la main dans le trancheur.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "slot_color_red": {
+          "name": "Rouge",
+          "description": "Composante rouge de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_green": {
+          "name": "Vert",
+          "description": "Composante verte de la couleur du filament, de 0 à 255."
+        },
+        "slot_color_blue": {
+          "name": "Bleu",
+          "description": "Composante bleue de la couleur du filament, de 0 à 255."
+        }
+      }
+    },
+    "multi_color_box_filament_extrude": {
+      "name": "Alimenter le filament d'un emplacement ACE",
+      "description": "Pousse le filament d'un emplacement ACE jusqu'à la tête d'impression, ou termine une alimentation. Terminez chaque alimentation par un nouvel appel.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        },
+        "slot_number": {
+          "name": "Emplacement",
+          "description": "Numéro de l'emplacement sur cet ACE, de 1 à 4."
+        },
+        "finished": {
+          "name": "Terminer l'alimentation",
+          "description": "Activé pour terminer une alimentation en cours ; désactivé pour en démarrer une."
+        }
+      }
+    },
+    "multi_color_box_filament_retract": {
+      "name": "Rétracter le filament de l'ACE",
+      "description": "Ramène dans l'ACE le filament chargé.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "box_id": {
+          "name": "Unité ACE",
+          "description": "Quel ACE : 0 pour le premier, 1 pour le deuxième."
+        }
+      }
+    },
+    "print_and_upload_save_in_cloud": {
+      "name": "Envoyer, garder dans le cloud et imprimer",
+      "description": "Envoie un fichier tranché dans votre stockage cloud Anycubic et lance son impression. Nécessite un compte Anycubic.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "slot_number": {
+          "name": "Emplacements ACE",
+          "description": "Un emplacement ACE par couleur du fichier, dans l'ordre des couleurs du fichier : 1–4 sur le premier ACE, 5–8 sur le deuxième. Laissez vide sur les imprimantes sans ACE."
+        },
+        "uploaded_gcode_file": {
+          "name": "Fichier tranché",
+          "description": "Le fichier tranché à imprimer."
+        }
+      }
+    },
+    "print_and_upload_no_cloud_save": {
+      "name": "Envoyer et imprimer une fois",
+      "description": "Envoie un fichier tranché pour une seule impression et la lance ; le cloud supprime ensuite le fichier. Nécessite un compte Anycubic.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "slot_number": {
+          "name": "Emplacements ACE",
+          "description": "Un emplacement ACE par couleur du fichier, dans l'ordre des couleurs du fichier : 1–4 sur le premier ACE, 5–8 sur le deuxième. Laissez vide sur les imprimantes sans ACE."
+        },
+        "uploaded_gcode_file": {
+          "name": "Fichier tranché",
+          "description": "Le fichier tranché à imprimer."
+        }
+      }
+    },
+    "print_local_file": {
+      "name": "Imprimer un fichier stocké sur l'imprimante",
+      "description": "Lance l'impression d'un fichier déjà présent dans le stockage interne de l'imprimante. Nécessite un compte Anycubic.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "filename": {
+          "name": "Nom du fichier",
+          "description": "Le nom exact du fichier, tel qu'il apparaît dans la liste des fichiers."
+        }
+      }
+    },
+    "delete_file_local": {
+      "name": "Supprimer un fichier de l'imprimante",
+      "description": "Supprime un fichier du stockage interne de l'imprimante. Nécessite un compte Anycubic.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "filename": {
+          "name": "Nom du fichier",
+          "description": "Le nom exact du fichier, tel qu'il apparaît dans la liste des fichiers."
+        }
+      }
+    },
+    "delete_file_udisk": {
+      "name": "Supprimer un fichier de la clé USB",
+      "description": "Supprime un fichier de la clé USB branchée sur l'imprimante. Nécessite un compte Anycubic.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "filename": {
+          "name": "Nom du fichier",
+          "description": "Le nom exact du fichier, tel qu'il apparaît dans la liste des fichiers."
+        }
+      }
+    },
+    "delete_file_cloud": {
+      "name": "Supprimer un fichier du cloud",
+      "description": "Supprime un fichier de votre stockage cloud Anycubic.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "file_id": {
+          "name": "ID du fichier",
+          "description": "L'ID numérique du fichier cloud."
+        }
+      }
+    },
+    "change_print_speed_mode": {
+      "name": "Changer le mode de vitesse d'impression",
+      "description": "Passe l'impression en cours dans un autre mode de vitesse. Seuls les modes indiqués par l'imprimante peuvent être choisis.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "speed_mode": {
+          "name": "Mode de vitesse",
+          "description": "Le numéro du mode de vitesse."
+        }
+      }
+    },
+    "change_print_target_nozzle_temperature": {
+      "name": "Régler la température de la buse",
+      "description": "Règle la température cible de la buse, au repos ou en impression.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "temperature": {
+          "name": "Température",
+          "description": "Température cible en °C. L'imprimante applique ses propres limites."
+        }
+      }
+    },
+    "change_print_target_hotbed_temperature": {
+      "name": "Régler la température du plateau",
+      "description": "Règle la température cible du plateau, au repos ou en impression.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "temperature": {
+          "name": "Température",
+          "description": "Température cible en °C. L'imprimante applique ses propres limites."
+        }
+      }
+    },
+    "change_print_fan_speed": {
+      "name": "Régler le ventilateur de pièce",
+      "description": "Règle la vitesse du ventilateur de refroidissement de la pièce.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "speed": {
+          "name": "Vitesse",
+          "description": "Vitesse du ventilateur, de 0 à 100."
+        }
+      }
+    },
+    "change_print_aux_fan_speed": {
+      "name": "Régler le ventilateur auxiliaire",
+      "description": "Règle la vitesse du ventilateur de pièce auxiliaire.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "speed": {
+          "name": "Vitesse",
+          "description": "Vitesse du ventilateur, de 0 à 100."
+        }
+      }
+    },
+    "change_print_box_fan_speed": {
+      "name": "Régler le ventilateur du caisson",
+      "description": "Règle le niveau du ventilateur du caisson.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "speed": {
+          "name": "Vitesse",
+          "description": "Vitesse du ventilateur, de 0 à 100."
+        }
+      }
+    },
+    "change_print_bottom_layers": {
+      "name": "Régler les couches de base (résine)",
+      "description": "Modifie le nombre de couches de base de l'impression résine en cours.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "layers": {
+          "name": "Couches",
+          "description": "Nombre de couches de base."
+        }
+      }
+    },
+    "change_print_bottom_time": {
+      "name": "Régler l'exposition de base (résine)",
+      "description": "Modifie le temps d'exposition des couches de base de l'impression résine en cours.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "time": {
+          "name": "Durée",
+          "description": "Durée en secondes."
+        }
+      }
+    },
+    "change_print_off_time": {
+      "name": "Régler le temps lumière éteinte (résine)",
+      "description": "Modifie le temps pendant lequel la lumière reste éteinte entre les couches de l'impression résine en cours.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "time": {
+          "name": "Durée",
+          "description": "Durée en secondes."
+        }
+      }
+    },
+    "change_print_on_time": {
+      "name": "Régler l'exposition (résine)",
+      "description": "Modifie le temps d'exposition des couches normales de l'impression résine en cours.",
+      "fields": {
+        "config_entry": {
+          "name": "Entrée de configuration",
+          "description": "L'entrée Anycubic à laquelle appartient l'imprimante."
+        },
+        "device_id": {
+          "name": "Appareil imprimante",
+          "description": "L'appareil de l'imprimante (pas une unité ACE). Prioritaire sur l'ID de l'imprimante."
+        },
+        "printer_id": {
+          "name": "ID de l'imprimante",
+          "description": "L'ID numérique de l'imprimante, à la place du choix de son appareil."
+        },
+        "time": {
+          "name": "Durée",
+          "description": "Durée en secondes."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_status": {
+        "name": "État actuel",
+        "state": {
+          "moving": "En mouvement",
+          "busy": "Occupée",
+          "available": "Disponible",
+          "unknown": "Inconnu"
+        }
+      },
+      "last_error_code": {
+        "name": "Dernier code d'erreur"
+      },
+      "last_error": {
+        "name": "Dernière erreur"
+      },
+      "job_name": {
+        "name": "Nom de l'impression"
+      },
+      "job_progress": {
+        "name": "Avancement de l'impression %"
+      },
+      "job_time_elapsed": {
+        "name": "Temps d'impression écoulé"
+      },
+      "job_time_remaining": {
+        "name": "Temps d'impression restant"
+      },
+      "job_state": {
+        "name": "État de l'impression",
+        "state": {
+          "printing": "Impression",
+          "paused": "En pause",
+          "finished": "Terminée",
+          "failed": "Échouée ou annulée",
+          "downloading": "Téléchargement",
+          "checking": "Vérification",
+          "preheating": "Préchauffage",
+          "slicing": "Tranchage",
+          "levelling": "Nivellement",
+          "idle": "Inactive",
+          "unknown": "Inconnu"
+        }
+      },
+      "job_eta": {
+        "name": "Fin estimée de l'impression"
+      },
+      "job_current_layer": {
+        "name": "Couche actuelle"
+      },
+      "job_total_layers": {
+        "name": "Nombre total de couches"
+      },
+      "job_filament_used": {
+        "name": "Filament utilisé par l'impression"
+      },
+      "axis_position_x": {
+        "name": "Position X de la tête"
+      },
+      "axis_position_y": {
+        "name": "Position Y de la tête"
+      },
+      "axis_position_z": {
+        "name": "Position Z de la tête"
+      },
+      "external_spool_material": {
+        "name": "Matériau de la bobine externe"
+      },
+      "curr_nozzle_temp": {
+        "name": "Température de la buse"
+      },
+      "curr_hotbed_temp": {
+        "name": "Température du plateau chauffant"
+      },
+      "target_nozzle_temp": {
+        "name": "Température cible de la buse"
+      },
+      "target_hotbed_temp": {
+        "name": "Température cible du plateau chauffant"
+      },
+      "fan_speed_pct": {
+        "name": "Vitesse du ventilateur %"
+      },
+      "aux_fan_speed_pct": {
+        "name": "Vitesse du ventilateur auxiliaire"
+      },
+      "print_speed_pct": {
+        "name": "Vitesse d'impression %"
+      },
+      "job_speed_mode": {
+        "name": "Mode de vitesse de l'impression"
+      },
+      "job_filament_required": {
+        "name": "Filament nécessaire à l'impression"
+      },
+      "job_filament_shortfall": {
+        "name": "Filament manquant pour l'impression"
+      },
+      "job_filament_runs_out_at": {
+        "name": "Fin du filament à"
+      },
+      "job_cost": {
+        "name": "Coût de l'impression"
+      },
+      "last_job_cost": {
+        "name": "Coût de la dernière impression"
+      },
+      "last_job_filament": {
+        "name": "Filament de la dernière impression"
+      },
+      "filament_cost_total": {
+        "name": "Coût total du filament"
+      },
+      "nozzle_filament_total": {
+        "name": "Filament total passé par la buse"
+      },
+      "nozzle_abrasive_filament": {
+        "name": "Filament abrasif passé par la buse"
+      },
+      "nozzle_wear_percent": {
+        "name": "Usure de la buse"
+      },
+      "spool_inventory_remaining": {
+        "name": "Filament restant sur les bobines"
+      },
+      "spool_inventory_count": {
+        "name": "Nombre de bobines en stock"
+      },
+      "ace_spools": {
+        "name": "Bobines de l'ACE",
+        "state": {
+          "active": "Transmet",
+          "inactive": "Ne transmet pas"
+        }
+      },
+      "ace_loaded_slot": {
+        "name": "Emplacement chargé de l'ACE"
+      },
+      "ace_current_temperature": {
+        "name": "Température de l'ACE"
+      },
+      "ace_humidity": {
+        "name": "Humidité de l'ACE"
+      },
+      "dry_status_target_temperature": {
+        "name": "Température cible de séchage"
+      },
+      "dry_status_total_duration": {
+        "name": "Durée totale du séchage"
+      },
+      "dry_status_remaining_time": {
+        "name": "Temps de séchage restant"
+      },
+      "box_fan_level": {
+        "name": "Niveau du ventilateur du caisson"
+      },
+      "chamber_temperature": {
+        "name": "Température du caisson"
+      },
+      "ace_slot_1": {
+        "name": "Emplacement ACE 1"
+      },
+      "ace_slot_1_filament_remaining": {
+        "name": "Filament restant emplacement ACE 1"
+      },
+      "ace_slot_1_filament_remaining_percent": {
+        "name": "Filament restant emplacement ACE 1 en pourcentage"
+      },
+      "ace_slot_1_filament_used": {
+        "name": "Filament utilisé emplacement ACE 1"
+      },
+      "ace_slot_2": {
+        "name": "Emplacement ACE 2"
+      },
+      "ace_slot_2_filament_remaining": {
+        "name": "Filament restant emplacement ACE 2"
+      },
+      "ace_slot_2_filament_remaining_percent": {
+        "name": "Filament restant emplacement ACE 2 en pourcentage"
+      },
+      "ace_slot_2_filament_used": {
+        "name": "Filament utilisé emplacement ACE 2"
+      },
+      "ace_slot_3": {
+        "name": "Emplacement ACE 3"
+      },
+      "ace_slot_3_filament_remaining": {
+        "name": "Filament restant emplacement ACE 3"
+      },
+      "ace_slot_3_filament_remaining_percent": {
+        "name": "Filament restant emplacement ACE 3 en pourcentage"
+      },
+      "ace_slot_3_filament_used": {
+        "name": "Filament utilisé emplacement ACE 3"
+      },
+      "ace_slot_4": {
+        "name": "Emplacement ACE 4"
+      },
+      "ace_slot_4_filament_remaining": {
+        "name": "Filament restant emplacement ACE 4"
+      },
+      "ace_slot_4_filament_remaining_percent": {
+        "name": "Filament restant emplacement ACE 4 en pourcentage"
+      },
+      "ace_slot_4_filament_used": {
+        "name": "Filament utilisé emplacement ACE 4"
+      },
+      "ace_slot_5": {
+        "name": "Emplacement ACE 5"
+      },
+      "ace_slot_5_filament_remaining": {
+        "name": "Filament restant emplacement ACE 5"
+      },
+      "ace_slot_5_filament_remaining_percent": {
+        "name": "Filament restant emplacement ACE 5 en pourcentage"
+      },
+      "ace_slot_5_filament_used": {
+        "name": "Filament utilisé emplacement ACE 5"
+      },
+      "ace_slot_6": {
+        "name": "Emplacement ACE 6"
+      },
+      "ace_slot_6_filament_remaining": {
+        "name": "Filament restant emplacement ACE 6"
+      },
+      "ace_slot_6_filament_remaining_percent": {
+        "name": "Filament restant emplacement ACE 6 en pourcentage"
+      },
+      "ace_slot_6_filament_used": {
+        "name": "Filament utilisé emplacement ACE 6"
+      },
+      "ace_slot_7": {
+        "name": "Emplacement ACE 7"
+      },
+      "ace_slot_7_filament_remaining": {
+        "name": "Filament restant emplacement ACE 7"
+      },
+      "ace_slot_7_filament_remaining_percent": {
+        "name": "Filament restant emplacement ACE 7 en pourcentage"
+      },
+      "ace_slot_7_filament_used": {
+        "name": "Filament utilisé emplacement ACE 7"
+      },
+      "ace_slot_8": {
+        "name": "Emplacement ACE 8"
+      },
+      "ace_slot_8_filament_remaining": {
+        "name": "Filament restant emplacement ACE 8"
+      },
+      "ace_slot_8_filament_remaining_percent": {
+        "name": "Filament restant emplacement ACE 8 en pourcentage"
+      },
+      "ace_slot_8_filament_used": {
+        "name": "Filament utilisé emplacement ACE 8"
+      },
+      "secondary_ace_spools": {
+        "name": "Bobines du deuxième ACE",
+        "state": {
+          "active": "Transmet",
+          "inactive": "Ne transmet pas"
+        }
+      },
+      "secondary_ace_loaded_slot": {
+        "name": "Emplacement chargé du deuxième ACE"
+      },
+      "secondary_ace_current_temperature": {
+        "name": "Température du deuxième ACE"
+      },
+      "secondary_ace_humidity": {
+        "name": "Humidité du deuxième ACE"
+      },
+      "secondary_dry_status_target_temperature": {
+        "name": "Température cible de séchage du deuxième ACE"
+      },
+      "secondary_dry_status_total_duration": {
+        "name": "Durée totale du séchage du deuxième ACE"
+      },
+      "secondary_dry_status_remaining_time": {
+        "name": "Temps de séchage restant du deuxième ACE"
+      },
+      "file_list_cloud": {
+        "name": "Liste des fichiers (cloud)"
+      },
+      "file_list_local": {
+        "name": "Liste des fichiers (local)"
+      },
+      "file_list_udisk": {
+        "name": "Liste des fichiers (clé USB)"
+      },
+      "job_anti_alias_count": {
+        "name": "Anticrénelage"
+      },
+      "job_bottom_layers": {
+        "name": "Couches de base"
+      },
+      "job_bottom_time": {
+        "name": "Exposition des couches de base"
+      },
+      "job_model_height": {
+        "name": "Hauteur du modèle"
+      },
+      "job_off_time": {
+        "name": "Temps lumière éteinte"
+      },
+      "job_on_time": {
+        "name": "Temps d'exposition"
+      },
+      "job_z_down_speed": {
+        "name": "Vitesse de descente Z"
+      },
+      "job_z_thick": {
+        "name": "Épaisseur de couche"
+      },
+      "job_z_up_height": {
+        "name": "Hauteur de levée Z"
+      },
+      "job_z_up_speed": {
+        "name": "Vitesse de levée Z"
+      },
+      "material_used_total": {
+        "name": "Matériau utilisé au total"
+      },
+      "print_count_total": {
+        "name": "Nombre total d'impressions"
+      },
+      "print_time_total_hrs": {
+        "name": "Temps d'impression total"
+      },
+      "job_energy": {
+        "name": "Énergie de l'impression"
+      },
+      "job_electricity_cost": {
+        "name": "Coût électrique de l'impression"
+      },
+      "last_job_energy": {
+        "name": "Énergie de la dernière impression"
+      },
+      "last_job_electricity_cost": {
+        "name": "Coût électrique de la dernière impression"
+      },
+      "last_job_total_cost": {
+        "name": "Coût total de la dernière impression"
+      }
+    },
+    "binary_sensor": {
+      "printer_online": {
+        "name": "Imprimante en ligne"
+      },
+      "is_available": {
+        "name": "Disponible"
+      },
+      "is_busy": {
+        "name": "Occupée"
+      },
+      "job_in_progress": {
+        "name": "Impression en cours"
+      },
+      "job_complete": {
+        "name": "Impression terminée"
+      },
+      "job_failed": {
+        "name": "Impression échouée"
+      },
+      "job_is_paused": {
+        "name": "Impression en pause"
+      },
+      "axis_moving": {
+        "name": "Axe en mouvement"
+      },
+      "axis_move_failed": {
+        "name": "Mouvement d'axe refusé"
+      },
+      "external_spool_loaded": {
+        "name": "Bobine externe chargée"
+      },
+      "job_filament_insufficient": {
+        "name": "Filament insuffisant pour l'impression"
+      },
+      "dry_status_is_drying": {
+        "name": "Séchage actif"
+      },
+      "secondary_dry_status_is_drying": {
+        "name": "Séchage actif du deuxième ACE"
+      },
+      "mqtt_connection_active": {
+        "name": "Connexion MQTT active"
+      },
+      "lan_mode_active": {
+        "name": "LAN Mode actif"
+      }
+    },
+    "button": {
+      "pause_print": {
+        "name": "Mettre l'impression en pause"
+      },
+      "resume_print": {
+        "name": "Reprendre l'impression"
+      },
+      "cancel_print": {
+        "name": "Annuler l'impression"
+      },
+      "request_axis_position": {
+        "name": "Demander la position de la tête"
+      },
+      "axis_home_xy": {
+        "name": "Mettre X et Y à l'origine"
+      },
+      "axis_home_z": {
+        "name": "Mettre l'axe Z à l'origine"
+      },
+      "axis_home_all": {
+        "name": "Mettre tous les axes à l'origine"
+      },
+      "axis_move_x_plus": {
+        "name": "Déplacer X plus"
+      },
+      "axis_move_x_minus": {
+        "name": "Déplacer X moins"
+      },
+      "axis_move_y_plus": {
+        "name": "Déplacer Y plus"
+      },
+      "axis_move_y_minus": {
+        "name": "Déplacer Y moins"
+      },
+      "axis_move_z_plus": {
+        "name": "Déplacer Z plus"
+      },
+      "axis_move_z_minus": {
+        "name": "Déplacer Z moins"
+      },
+      "axis_motors_off": {
+        "name": "Libérer les moteurs"
+      },
+      "reset_nozzle_wear": {
+        "name": "Réinitialiser l'usure de la buse"
+      },
+      "ace_refresh_spools": {
+        "name": "Actualiser les bobines de l'ACE"
+      },
+      "ace_slot_1_feed": {
+        "name": "Alimenter emplacement ACE 1"
+      },
+      "ace_slot_2_feed": {
+        "name": "Alimenter emplacement ACE 2"
+      },
+      "ace_slot_3_feed": {
+        "name": "Alimenter emplacement ACE 3"
+      },
+      "ace_slot_4_feed": {
+        "name": "Alimenter emplacement ACE 4"
+      },
+      "ace_slot_5_feed": {
+        "name": "Alimenter emplacement ACE 5"
+      },
+      "ace_slot_6_feed": {
+        "name": "Alimenter emplacement ACE 6"
+      },
+      "ace_slot_7_feed": {
+        "name": "Alimenter emplacement ACE 7"
+      },
+      "ace_slot_8_feed": {
+        "name": "Alimenter emplacement ACE 8"
+      },
+      "ace_slot_1_reset_spool": {
+        "name": "Réinitialiser la bobine emplacement ACE 1"
+      },
+      "ace_slot_2_reset_spool": {
+        "name": "Réinitialiser la bobine emplacement ACE 2"
+      },
+      "ace_slot_3_reset_spool": {
+        "name": "Réinitialiser la bobine emplacement ACE 3"
+      },
+      "ace_slot_4_reset_spool": {
+        "name": "Réinitialiser la bobine emplacement ACE 4"
+      },
+      "ace_slot_5_reset_spool": {
+        "name": "Réinitialiser la bobine emplacement ACE 5"
+      },
+      "ace_slot_6_reset_spool": {
+        "name": "Réinitialiser la bobine emplacement ACE 6"
+      },
+      "ace_slot_7_reset_spool": {
+        "name": "Réinitialiser la bobine emplacement ACE 7"
+      },
+      "ace_slot_8_reset_spool": {
+        "name": "Réinitialiser la bobine emplacement ACE 8"
+      },
+      "ace_retract": {
+        "name": "Rétracter le filament de l'ACE"
+      },
+      "drying_start": {
+        "name": "Démarrer le séchage"
+      },
+      "drying_stop": {
+        "name": "Arrêter le séchage"
+      },
+      "drying_start_preset_1": {
+        "name": "Démarrer le séchage préréglage 1"
+      },
+      "drying_start_preset_2": {
+        "name": "Démarrer le séchage préréglage 2"
+      },
+      "drying_start_preset_3": {
+        "name": "Démarrer le séchage préréglage 3"
+      },
+      "drying_start_preset_4": {
+        "name": "Démarrer le séchage préréglage 4"
+      },
+      "secondary_ace_retract": {
+        "name": "Rétracter le filament du deuxième ACE"
+      },
+      "secondary_drying_start": {
+        "name": "Démarrer le séchage du deuxième ACE"
+      },
+      "secondary_drying_stop": {
+        "name": "Arrêter le séchage du deuxième ACE"
+      },
+      "secondary_drying_start_preset_1": {
+        "name": "Démarrer le séchage du deuxième ACE préréglage 1"
+      },
+      "secondary_drying_start_preset_2": {
+        "name": "Démarrer le séchage du deuxième ACE préréglage 2"
+      },
+      "secondary_drying_start_preset_3": {
+        "name": "Démarrer le séchage du deuxième ACE préréglage 3"
+      },
+      "secondary_drying_start_preset_4": {
+        "name": "Démarrer le séchage du deuxième ACE préréglage 4"
+      },
+      "request_file_list_cloud": {
+        "name": "Demander la liste des fichiers (cloud)"
+      },
+      "request_file_list_local": {
+        "name": "Demander la liste des fichiers (local)"
+      },
+      "request_file_list_udisk": {
+        "name": "Demander la liste des fichiers (clé USB)"
+      },
+      "refresh_mqtt_connection": {
+        "name": "Renouveler la connexion MQTT"
+      }
+    },
+    "number": {
+      "set_target_nozzle_temp": {
+        "name": "Régler la température de la buse"
+      },
+      "set_target_hotbed_temp": {
+        "name": "Régler la température du plateau"
+      },
+      "set_fan_speed_pct": {
+        "name": "Régler la vitesse du ventilateur"
+      },
+      "set_aux_fan_speed_pct": {
+        "name": "Régler la vitesse du ventilateur auxiliaire"
+      },
+      "set_box_fan_level": {
+        "name": "Régler le niveau du ventilateur du caisson"
+      },
+      "ace_slot_1_spool_weight": {
+        "name": "Poids de la bobine emplacement ACE 1"
+      },
+      "ace_slot_1_spool_price": {
+        "name": "Prix au kg de la bobine emplacement ACE 1"
+      },
+      "ace_slot_2_spool_weight": {
+        "name": "Poids de la bobine emplacement ACE 2"
+      },
+      "ace_slot_2_spool_price": {
+        "name": "Prix au kg de la bobine emplacement ACE 2"
+      },
+      "ace_slot_3_spool_weight": {
+        "name": "Poids de la bobine emplacement ACE 3"
+      },
+      "ace_slot_3_spool_price": {
+        "name": "Prix au kg de la bobine emplacement ACE 3"
+      },
+      "ace_slot_4_spool_weight": {
+        "name": "Poids de la bobine emplacement ACE 4"
+      },
+      "ace_slot_4_spool_price": {
+        "name": "Prix au kg de la bobine emplacement ACE 4"
+      },
+      "ace_slot_5_spool_weight": {
+        "name": "Poids de la bobine emplacement ACE 5"
+      },
+      "ace_slot_5_spool_price": {
+        "name": "Prix au kg de la bobine emplacement ACE 5"
+      },
+      "ace_slot_6_spool_weight": {
+        "name": "Poids de la bobine emplacement ACE 6"
+      },
+      "ace_slot_6_spool_price": {
+        "name": "Prix au kg de la bobine emplacement ACE 6"
+      },
+      "ace_slot_7_spool_weight": {
+        "name": "Poids de la bobine emplacement ACE 7"
+      },
+      "ace_slot_7_spool_price": {
+        "name": "Prix au kg de la bobine emplacement ACE 7"
+      },
+      "ace_slot_8_spool_weight": {
+        "name": "Poids de la bobine emplacement ACE 8"
+      },
+      "ace_slot_8_spool_price": {
+        "name": "Prix au kg de la bobine emplacement ACE 8"
+      },
+      "drying_set_temperature": {
+        "name": "Température de séchage"
+      },
+      "drying_set_duration": {
+        "name": "Durée de séchage"
+      }
+    },
+    "select": {
+      "axis_step": {
+        "name": "Pas de déplacement des axes"
+      },
+      "set_speed_mode": {
+        "name": "Mode de vitesse d'impression"
+      }
+    },
+    "switch": {
+      "ai_detection_enabled": {
+        "name": "Détection des échecs par IA"
+      },
+      "multi_color_box_runout_refill": {
+        "name": "Recharge automatique de l'ACE"
+      },
+      "secondary_multi_color_box_runout_refill": {
+        "name": "Recharge automatique du deuxième ACE"
+      },
+      "manual_mqtt_connection_enabled": {
+        "name": "Connexion MQTT manuelle"
+      }
+    },
+    "light": {
+      "printer_light": {
+        "name": "Éclairage de l'imprimante"
+      }
+    },
+    "update": {
+      "fw_version": {
+        "name": "Micrologiciel de l'imprimante"
+      },
+      "multi_color_box_fw_version": {
+        "name": "Micrologiciel de l'ACE"
+      },
+      "secondary_multi_color_box_fw_version": {
+        "name": "Micrologiciel du deuxième ACE"
+      }
+    },
+    "camera": {
+      "camera": {
+        "name": "Caméra"
+      },
+      "cloud_camera": {
+        "name": "Caméra cloud"
+      }
+    },
+    "image": {
+      "job_image_url": {
+        "name": "Aperçu de l'impression"
+      }
+    }
+  }
+}
