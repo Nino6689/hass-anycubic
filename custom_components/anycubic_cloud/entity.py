@@ -39,6 +39,9 @@ class AnycubicCloudEntityDescription(EntityDescription):
     # report nothing or zero, and an entity that can never have a value is
     # noise in every other user's device page.
     requires_reported_value: bool = False
+    # Created only once this state key reads true: hardware the printer has
+    # to have told us about (a second light), whatever its current value.
+    created_when: str | None = None
 
 
 class AnycubicCloudEntity(CoordinatorEntity[AnycubicCloudDataUpdateCoordinator], Entity):

@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    CAMERA_LIGHT_TYPE,
     PrinterEntityType,
 )
 from .entity import AnycubicCloudEntity, AnycubicCloudEntityDescription
@@ -34,12 +35,28 @@ class AnycubicLightEntityDescription(
 ):
     """Describes Anycubic Cloud light entity."""
 
+    # The light type the entity switches; None is the printer light, the
+    # lowest type the printer reports.
+    light_type: int | None = None
+    # The state key that says the printer has this light.
+    available_key: str = "has_controllable_light"
+
 
 LIGHT_TYPES: list[AnycubicLightEntityDescription] = list([
     AnycubicLightEntityDescription(
         key="printer_light",
         translation_key="printer_light",
         printer_entity_type=PrinterEntityType.PRINTER,
+    ),
+    # The Kobra X's camera light, beside its head light (#63). Only created
+    # on a printer that has reported one.
+    AnycubicLightEntityDescription(
+        key="camera_light",
+        translation_key="camera_light",
+        printer_entity_type=PrinterEntityType.PRINTER,
+        light_type=CAMERA_LIGHT_TYPE,
+        available_key="has_camera_light",
+        created_when="has_camera_light",
     ),
 ])
 
@@ -88,7 +105,9 @@ class AnycubicLight(AnycubicCloudEntity, LightEntity):
         # printers and older models may not.
         return bool(
             printer_state_for_key(
-                self.coordinator, self._printer_id, "has_controllable_light"
+                self.coordinator,
+                self._printer_id,
+                self.entity_description.available_key,
             )
         )
 
@@ -100,7 +119,7 @@ class AnycubicLight(AnycubicCloudEntity, LightEntity):
         state again, and guessing "off" there would show a lit chamber as dark.
         """
         state = printer_state_for_key(
-            self.coordinator, self._printer_id, "printer_light"
+            self.coordinator, self._printer_id, self.entity_description.key
         )
 
         if state is None:
@@ -114,6 +133,7 @@ class AnycubicLight(AnycubicCloudEntity, LightEntity):
             self._printer_id,
             light_on=True,
             brightness=100,
+            light_type=self.entity_description.light_type,
         )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
@@ -121,4 +141,5 @@ class AnycubicLight(AnycubicCloudEntity, LightEntity):
         await self.coordinator.set_printer_light(
             self._printer_id,
             light_on=False,
+            light_type=self.entity_description.light_type,
         )

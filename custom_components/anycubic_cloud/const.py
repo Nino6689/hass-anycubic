@@ -176,6 +176,10 @@ PLATFORMS = [
 
 # Hardware the printer has told us about, remembered between rebuilds
 ATTR_LIGHT_TYPES = "light_types"
+# A printer's second light. The Kobra X reports type 1 (its head light) and
+# type 3 (its camera light, the one an owner can see), #63. On a printer
+# whose only light is type 3 (Photon P1 Max) that is the printer light.
+CAMERA_LIGHT_TYPE = 3
 
 # Filament-remaining estimate
 ATTR_FEEDING_SLOT = "feeding_slot"

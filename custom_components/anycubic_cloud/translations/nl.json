@@ -737,6 +737,9 @@
     "light": {
       "printer_light": {
         "name": "Printerverlichting"
+      },
+      "camera_light": {
+        "name": "Cameraverlichting"
       }
     },
     "number": {

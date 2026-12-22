@@ -117,7 +117,7 @@ class TestLight:
         with patch.object(type(printer), "set_light", AsyncMock()) as set_light:
             await coordinator.set_printer_light(PRINTER_ID, light_on=True)
 
-        set_light.assert_awaited_once_with(light_on=True, brightness=None)
+        set_light.assert_awaited_once_with(light_on=True, brightness=None, light_type=None)
 
     async def test_brightness_is_passed_through(self, hass: HomeAssistant, mock_entry, mock_api, no_mqtt_wait) -> None:
         _, printer = mock_api

@@ -85,6 +85,7 @@ from .const import (
     ATTR_SPOOL_SIGNATURE,
     ATTR_SPOOL_WEIGHT_G,
     ATTR_TOTALS,
+    CAMERA_LIGHT_TYPE,
     CAMERA_STREAM_PORT,
     CHARGED_JOB_IDS_KEPT,
     CONF_DEBUG_API_CALLS,
@@ -653,6 +654,12 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ),
             "printer_light_brightness": printer.light_brightness_pct,
             "has_controllable_light": self.printer_has_light(printer),
+            # The Kobra X's camera light (#63): None until it reports, as above.
+            "camera_light": (
+                printer.light_is_on_for_type(CAMERA_LIGHT_TYPE)
+                if self.printer_has_camera_light(printer) else None
+            ),
+            "has_camera_light": self.printer_has_camera_light(printer),
             "material_used_total": printer.material_used_kg,
             "print_time_total_hrs": printer.total_print_time_hrs,
             "print_count_total": printer.print_count,
@@ -1310,6 +1317,9 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     elif (
                         description.requires_reported_value
                         and printer_state_for_key(self, printer_id, description.key) is None
+                    ) or (
+                        description.created_when is not None
+                        and not printer_state_for_key(self, printer_id, description.created_when)
                     ):
                         remaining_unregistered_descriptors.append(description)
                         continue
@@ -2513,6 +2523,18 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         return bool(self._remembered_light_types(int(printer.id)))
 
+    def printer_has_camera_light(self, printer: AnycubicPrinter) -> bool:
+        """Whether this printer has a camera light beside its printer light.
+
+        Type 3 beside a lower type, live or remembered: a Kobra X reports 1
+        and 3 (#63). A printer whose only light is type 3 has that as its
+        printer light, and no second one.
+        """
+        types = set(printer.light_types) | set(
+            self._remembered_light_types(int(printer.id))
+        )
+        return CAMERA_LIGHT_TYPE in types and min(types) < CAMERA_LIGHT_TYPE
+
     async def _async_remember_capabilities(self) -> None:
         """Record anything a printer has newly volunteered about itself."""
         changed = False
@@ -2521,18 +2543,17 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if not printer.has_controllable_light:
                 continue
 
-            light_type = printer.light_type
+            # Every type, not only the lowest: a Kobra X's camera light is
+            # its second (#63).
+            remembered = set(self._remembered_light_types(printer_id))
+            reported = {int(light_type) for light_type in printer.light_types}
 
-            if light_type is None or light_type in self._remembered_light_types(
-                printer_id
-            ):
+            if reported <= remembered:
                 continue
 
             printers = self._capabilities.setdefault("printers", {})
             state = printers.setdefault(str(printer_id), {})
-            state[ATTR_LIGHT_TYPES] = sorted(
-                set(self._remembered_light_types(printer_id)) | {int(light_type)}
-            )
+            state[ATTR_LIGHT_TYPES] = sorted(remembered | reported)
             changed = True
 
         if changed:
@@ -3728,14 +3749,18 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         printer_id: int,
         light_on: bool,
         brightness: int | None = None,
+        light_type: int | None = None,
     ) -> None:
+        """Switch a light. ``light_type`` None is the printer light."""
         printer = self.get_printer_for_id(printer_id)
 
         if not printer:
             return
 
         await self._connect_mqtt_for_action_response()
-        await printer.set_light(light_on=light_on, brightness=brightness)
+        await printer.set_light(
+            light_on=light_on, brightness=brightness, light_type=light_type
+        )
         await self.force_state_update()
 
     async def switch_on_event(

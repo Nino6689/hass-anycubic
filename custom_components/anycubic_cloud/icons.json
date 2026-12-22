@@ -96,6 +96,9 @@
     "light": {
       "printer_light": {
         "default": "mdi:lightbulb"
+      },
+      "camera_light": {
+        "default": "mdi:webcam"
       }
     },
     "sensor": {
