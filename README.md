@@ -16,6 +16,18 @@
 
 ---
 
+> ## 🧪 3.0 beta: testers wanted
+>
+> 3.0 is this integration rebuilt as code this project fully owns. It's the step towards Home Assistant core. It keeps your
+> entities, settings and filament history. **Trying it takes a minute and going back is as quick.** Then
+> [vote with one click](https://github.com/Nino6689/hass-anycubic/issues/62): 👍 works, 👀 works but I reported something, 👎 went back.
+> When enough printers say 👍, 3.0 becomes the normal update.
+>
+> **Install:** HACS → *Anycubic Cloud & LAN* → ⋮ → **Redownload** → *Show beta versions* → the newest **v3.0.0-beta** →
+> restart. **Go back:** the same, picking the newest **v2.9.x**.
+
+---
+
 > ## ⚠️ Commands that move the printer carry real risk
 >
 > This integration can preheat, jog the axes, home, release the motors, run the fans and dry a
