@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from anycubic_cloud_client import (
         AceSlotInfo,
         AceUnit,
+        FirmwareInfo,
         Job as CloudJob,
         JobDetail,
         PaintInfo,
@@ -169,9 +170,9 @@ def box_and_slot_for_feed(
         # and ``unit_no`` U names box U (Beta 6, D30). An untagged channel
         # report still names no box.
         if feed.source is FeedSource.PRINTER_FEEDER:
-            position = _box_position(boxes, 0)
+            position = 0
         elif feed.source is FeedSource.ACE and feed.unit_no is not None:
-            position = _box_position(boxes, feed.unit_no)
+            position = feed.unit_no
         else:
             return None
     elif model_id == MODEL_ID_KOBRA_X and ace_fitted:
@@ -308,15 +309,24 @@ def paint_slot_pins(
     return {index: slot for index, slot in pins.items() if taken.count(slot) == 1}
 
 
-def _box_position(boxes: tuple[AceBox, ...], number: int) -> int | None:
-    """The position of box ``number``: the box with that id, else the one in
-    that position when boxes carry no id."""
-    for position, box in enumerate(boxes):
-        if box.id == number:
-            return position
-    if 0 <= number < len(boxes) and boxes[number].id is None:
-        return number
-    return None
+def place_of_id[F: int | None](
+    ids: Sequence[int | None], box_id: int | None, fallback: F
+) -> int | F:
+    """THE BOX LOOKUP for what names a box by id (Beta 15, D48).
+
+    A box is the place it has in the printer's box list: the first is the
+    first ACE, the second the second. Its ``id`` is only a label, any value
+    (``-1`` included), and serves only to find which known box a report or
+    record names. ``ids`` are the known boxes' ids in list order: the place
+    of the one box carrying ``box_id``; where no box carries it, or several
+    do, or it is ``None``, ``fallback``, the place the report or record
+    itself gives (which may be ``None``, or past the known boxes).
+    """
+    if box_id is not None:
+        places = [place for place, known in enumerate(ids) if known == box_id]
+        if len(places) == 1:
+            return places[0]
+    return fallback
 
 
 def is_feeder_layout(model_id: int, box_count: int) -> bool:
@@ -535,6 +545,7 @@ class CloudData:
     file_lists: dict[str, tuple[PrinterFile, ...]] = field(default_factory=dict)
     firmware: FirmwareProgress = field(default_factory=FirmwareProgress)
     ace_firmware: dict[int, FirmwareProgress] = field(default_factory=dict)
+    """Firmware progress per box, by its place in the box list (D48)."""
     faults: dict[str, ReportCode] = field(default_factory=dict)
     """Open fault codes per report kind, oldest first (DECISIONS V10)."""
     slice_param: SliceParam | None = None
@@ -553,22 +564,17 @@ class CloudData:
         if code not in (0, 200):
             self.faults[kind] = ReportCode(kind, code, message)
 
-    def ace_slot_info(self, box: int, index: int) -> AceSlotInfo | None:
-        for unit in self.ace_units:
-            if unit.id == box:
-                return unit.slot(index)
-        return None
+    def ace_unit(self, place: int) -> AceUnit | None:
+        """The cloud's unit record at ``place`` in its own list; which record
+        is a known box's is :meth:`Printer.cloud_unit` (D48)."""
+        units = self.ace_units
+        return units[place] if 0 <= place < len(units) else None
 
-    def ace_unit(self, box: int) -> AceUnit | None:
-        for unit in self.ace_units:
-            if unit.id == box:
-                return unit
-        return None
-
-    def ace_progress(self, box: int) -> FirmwareProgress:
-        progress = self.ace_firmware.get(box)
+    def ace_progress(self, place: int) -> FirmwareProgress:
+        """The firmware progress of the box at ``place`` (D48)."""
+        progress = self.ace_firmware.get(place)
         if progress is None:
-            progress = self.ace_firmware[box] = FirmwareProgress()
+            progress = self.ace_firmware[place] = FirmwareProgress()
         return progress
 
 
@@ -600,13 +606,15 @@ class Printer:
     cloud: CloudData | None = None
     """Present on printers of an entry with an Anycubic account."""
     fed_slots: dict[int, int | None] = field(default_factory=dict)
-    """Per box (its id, else its position): the slot the printer's last feed
-    report named, ``None`` for a box that feeds nothing now (D10, D13).
+    """Per box, by its place in the box list (D48): the slot the printer's
+    last feed report named, ``None`` for a box that feeds nothing now (D10,
+    D13).
     Wins over the box's own ``loaded_slot`` until that box reports a new
     one; a cloud refresh never changes it (D12)."""
     reported_loaded_slots: dict[int, int] = field(default_factory=dict)
     """Per box id: the ``loaded_slot`` the printer itself last reported in a
-    box report (LAN or cloud MQTT), kept over a cloud refresh (D12)."""
+    box report (LAN or cloud MQTT), kept over a cloud refresh (D12). Keyed
+    by id because it matches a polled record to the report (D48)."""
     ace_feed_seen: bool = False
     """An ACE has reported feeding since setup: the printer has an ACE."""
     elapsed_task: int | None = None
@@ -1226,8 +1234,18 @@ class Printer:
 
     @property
     def has_feeder_box(self) -> bool:
-        """Box 0 is the printer's built-in feeder (Kobra X with an ACE, D30)."""
+        """Box 0 is the printer's built-in feeder (Kobra X with an ACE, D30).
+
+        This decides how feeds are matched to a box; the device's name has
+        its own rule, :attr:`names_feeder_box`.
+        """
         return is_feeder_layout(self.identity.model_id, self.ace_count)
+
+    @property
+    def names_feeder_box(self) -> bool:
+        """The first box's device is named the built-in feeder: on a Kobra
+        X, also when it is the only box (D30, Beta 15 D48). Naming only."""
+        return self.identity.model_id == MODEL_ID_KOBRA_X
 
     @property
     def function_ids(self) -> tuple[int, ...]:
@@ -1246,13 +1264,53 @@ class Printer:
         return FUNCTION_ID_MULTI_COLOR_BOX in self.function_ids or self.ace_count > 0
 
     def ace_box(self, index: int) -> AceBox | None:
-        """The ACE with ``id`` == ``index``, else the one in that position."""
+        """The box at place ``index`` in the printer's box list: 0 is the
+        first ACE, 1 the second, whatever ids they carry (Beta 15, D48)."""
         boxes = self.state.ace_boxes
-        for box in boxes:
-            if box.id == index:
-                return box
-        if 0 <= index < len(boxes) and boxes[index].id is None:
-            return boxes[index]
+        return boxes[index] if 0 <= index < len(boxes) else None
+
+    def box_place[F: int | None](self, box_id: int | None, fallback: F) -> int | F:
+        """The place of the known box a report or record names by
+        ``box_id``, else ``fallback`` (:func:`place_of_id`, D48)."""
+        return place_of_id([box.id for box in self.state.ace_boxes], box_id, fallback)
+
+    def cloud_unit(self, index: int) -> AceUnit | None:
+        """The cloud's record of the box at place ``index`` (D48).
+
+        The record carrying that box's id, when the id is the box's alone
+        and one record carries it; where ids cannot tell (no id, or one
+        shared), the record at the same place. A box the cloud does not
+        list has none.
+        """
+        cloud = self._cloud()
+        box = self.ace_box(index)
+        if cloud is None or box is None:
+            return None
+        units = cloud.ace_units
+        if self.box_place(box.id, None) == index:
+            matches = [unit for unit in units if unit.id == box.id]
+            if len(matches) == 1:
+                return matches[0]
+            if not matches:
+                return None
+        return cloud.ace_unit(index)
+
+    def ace_firmware_place(self, record_index: int, box_id: int | None) -> int:
+        """The box an ACE firmware record (the ``record_index``-th of the
+        printer record's list, naming ``box_id``) describes: the known box
+        with that id, else the record's own place (D48)."""
+        return self.box_place(box_id, record_index)
+
+    def ace_firmware_record(self, index: int) -> FirmwareInfo | None:
+        """The printer record's firmware entry of the box at place ``index``
+        (D48)."""
+        cloud = self._cloud()
+        detail = cloud.detail if cloud is not None else None
+        if detail is None:
+            return None
+        for record_index, info in enumerate(detail.ace_firmware):
+            if self.ace_firmware_place(record_index, info.box_id) == index:
+                return info
         return None
 
     def ace_loaded_slot_index(self, index: int) -> int | None:
@@ -1268,9 +1326,8 @@ class Printer:
         box = self.ace_box(index)
         if box is None:
             return None
-        key = self._box_key(box)
-        if key is not None and key in self.fed_slots:
-            return self.fed_slots[key]
+        if index in self.fed_slots:
+            return self.fed_slots[index]
         raw = box.loaded_slot_raw
         if raw is not None and raw >= 0:
             return raw
@@ -1296,14 +1353,6 @@ class Printer:
         ]
         return loaded[0] if len(loaded) == 1 else None
 
-    def _box_key(self, box: AceBox) -> int | None:
-        if box.id is not None:
-            return box.id
-        for position, known in enumerate(self.state.ace_boxes):
-            if known is box:
-                return position
-        return None  # pragma: no cover - only called with a known box
-
     def note_feed(self, feed: FilamentFeed) -> None:
         """The printer said which filament now feeds it (D4, D10, D13)."""
         if feed.source is FeedSource.ACE:
@@ -1319,9 +1368,7 @@ class Printer:
             return  # unchanged: a wrong slot is worse than a stale one
         position, slot = hit
         self.fed_slots = {
-            key: (slot if index == position else None)
-            for index, known in enumerate(boxes)
-            if (key := self._box_key(known)) is not None
+            index: (slot if index == position else None) for index in range(len(boxes))
         }
 
     def note_box_report(self, boxes: tuple[AceBox, ...]) -> None:
@@ -1337,7 +1384,9 @@ class Printer:
             previous = self.reported_loaded_slots.get(box.id)
             self.reported_loaded_slots[box.id] = box.loaded_slot_raw
             if previous is not None and previous != box.loaded_slot_raw:
-                self.fed_slots.pop(box.id, None)
+                place = self.box_place(box.id, None)
+                if place is not None:
+                    self.fed_slots.pop(place, None)
 
     def ace_slot(self, index: int, slot_number: int) -> AceSlot | None:
         """Slot ``slot_number`` (1-based) of ACE ``index``."""
@@ -1428,11 +1477,11 @@ class Printer:
         self, index: int, slot: AceSlot, position: int
     ) -> AceSlotInfo | None:
         """The cloud's fuller record of a slot (colour group, icon, remaining)."""
-        cloud = self._cloud()
-        if cloud is None:
+        unit = self.cloud_unit(index)
+        if unit is None:
             return None
         slot_index = slot.index if slot.index is not None else position
-        return cloud.ace_slot_info(index, slot_index)
+        return unit.slot(slot_index)
 
     def slot_attributes(
         self, index: int, slot: AceSlot, position: int
@@ -1454,8 +1503,7 @@ class Printer:
         if box is None:
             return None
         loaded = self.ace_loaded_slot_index(index)
-        cloud = self._cloud()
-        unit = cloud.ace_unit(index) if cloud is not None else None
+        unit = self.cloud_unit(index)
         feed_status: Any = box.feed_status
         if unit is not None:
             feed = unit.feed_status

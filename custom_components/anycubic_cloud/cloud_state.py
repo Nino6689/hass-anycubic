@@ -7,6 +7,7 @@ printer; the last writer wins. No I/O happens here.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -104,8 +105,9 @@ def apply_detail(printer: Printer, detail: PrinterDetail) -> None:
     printer.state = replace(state, **changes)  # type: ignore[arg-type]
     cloud.firmware.apply_cloud_record(detail.firmware)
     for index, info in enumerate(detail.ace_firmware):
-        box = info.box_id if info.box_id is not None else index
-        cloud.ace_progress(box).apply_cloud_record(info)
+        # Kept by the place of the box the entry names (D48).
+        place = printer.ace_firmware_place(index, info.box_id)
+        cloud.ace_progress(place).apply_cloud_record(info)
 
 
 def wants_printer_list(printer: Printer) -> bool:
@@ -131,28 +133,47 @@ def apply_printer_row(printer: Printer, row: PrinterSummary) -> None:
 
 
 def _merged_units(printer: Printer, units: tuple[AceUnit, ...]) -> tuple[AceBox, ...]:
-    """The known units, those ``units`` names updated by ``id`` and new ones
-    added; never one taken away (PROTOCOL C §4.10, Beta 8 D37). The record's
-    loaded slot goes stale during a print: once the printer has reported its
-    own, a polled one does not put an older one back (D12)."""
+    """The known units, those ``units`` names updated and new ones added
+    after them; never one taken away (PROTOCOL C §4.10, Beta 8 D37). A
+    unit is matched to a known box by ``id``, any id (``-1`` included);
+    where ids cannot match them (a unit without one, or two sharing one),
+    by place (Beta 15, D48). The record's loaded slot goes stale during a
+    print: once the printer has reported its own, a polled one does not put
+    an older one back (D12)."""
     cloud = ensure_cloud(printer)
-    named = {unit.id: unit for unit in units}
-    cloud.ace_units = (
-        *(named.pop(unit.id, unit) for unit in cloud.ace_units),
-        *named.values(),
-    )
+    cloud.ace_units = _merged(cloud.ace_units, units, lambda unit: unit.id)
     reported = printer.reported_loaded_slots
-    polled: dict[int, AceBox] = {}
-    for unit in units:
-        box = ace_box_from_cloud(unit)
-        if unit.id in reported:
-            box = replace(box, loaded_slot_raw=reported[unit.id])
-        polled[unit.id] = box
-    known = printer.state.ace_boxes
-    if any(box.id is None for box in known):
-        return tuple(polled.values())  # boxes without ids cannot be matched
-    merged = [polled.pop(box.id, box) for box in known if box.id is not None]
-    return (*merged, *polled.values())
+    polled = tuple(
+        replace(box, loaded_slot_raw=reported[box.id])
+        if box.id is not None and box.id in reported
+        else box
+        for box in map(ace_box_from_cloud, units)
+    )
+    return _merged(printer.state.ace_boxes, polled, lambda box: box.id)
+
+
+def _merged[T](
+    known: tuple[T, ...], named: tuple[T, ...], id_of: Callable[[T], int | None]
+) -> tuple[T, ...]:
+    """``known`` updated by ``named`` (:func:`_merged_units`)."""
+    known_ids = [id_of(item) for item in known]
+    named_ids = [id_of(item) for item in named]
+    if None in known_ids:
+        return named  # known boxes without ids cannot be matched (D37)
+    if _distinct(known_ids) and _distinct(named_ids):
+        by_id = dict(zip(named_ids, named, strict=True))
+        return (
+            *(
+                by_id.pop(box_id, item)
+                for box_id, item in zip(known_ids, known, strict=True)
+            ),
+            *by_id.values(),
+        )
+    return (*named, *known[len(named) :])  # ids cannot tell: by place (D48)
+
+
+def _distinct(ids: list[int | None]) -> bool:
+    return None not in ids and len(set(ids)) == len(ids)
 
 
 def apply_job(printer: Printer, job: CloudJob | None, detail: JobDetail | None) -> None:
@@ -231,6 +252,8 @@ def apply_message(printer: Printer, message: CloudMessage) -> MessageOutcome:
     elif isinstance(update, VideoUpdate):
         cloud.video_state = update.state  # the camera reads it (D28)
     elif isinstance(update, FirmwareReport):
+        # The topic's box number is the box's place, as anycubic-cloud-client
+        # names it (``box_index``; D48, QUESTIONS B15-Q2).
         progress = (
             cloud.ace_progress(update.box_index) if update.is_ace else cloud.firmware
         )

@@ -116,9 +116,10 @@ def device_fields(coordinator: AnycubicCoordinator, device: Device) -> dict[str,
         return fields
     box = 0 if device is Device.ACE1 else 1
     model = printer.ace_model(box)
-    if printer.has_feeder_box:
-        # Kobra X: box 0 is its own feeder, the ACE behind it is named by its
-        # model alone (Beta 6, D30). The identifiers stay.
+    if printer.names_feeder_box:
+        # Kobra X: the first box is its own feeder, also when it is the only
+        # one, and the ACE behind it is named by its model alone (Beta 6,
+        # D30; Beta 15, D48). The identifiers stay.
         if box == 0:
             model = FEEDER_MODEL
             name = f"{identity.name} {FEEDER_NAME_SUFFIX}"

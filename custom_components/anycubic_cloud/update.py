@@ -109,11 +109,8 @@ class PrinterFirmware(AnycubicEntity, UpdateEntity):
             return None
         if self._box is None:
             return detail.firmware
-        for index, info in enumerate(detail.ace_firmware):
-            box = info.box_id if info.box_id is not None else index
-            if box == self._box:
-                return info
-        return None
+        # The entry of the box at this place, whatever its id (D48).
+        return printer.ace_firmware_record(self._box)
 
     def _progress(self) -> FirmwareProgress | None:
         printer = self.printer
