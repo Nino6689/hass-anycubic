@@ -8,6 +8,10 @@ are hidden wherever they appear. Each printer id reads as the same
 placeholder in every block, and the job history keeps its figures under
 numbered keys instead of file names. Anycubic's app credentials are never
 collected at all.
+
+The account record is not shown whole: only the keys in
+:data:`ACCOUNT_KEYS` are kept (D50), so its personal fields, and any the
+cloud adds later, never reach the download.
 """
 
 from __future__ import annotations
@@ -24,6 +28,18 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from .coordinator import AnycubicConfigEntry, AnycubicCoordinator, AnycubicRuntime
+
+# The account record's keys a download keeps (D50): how the account signs in
+# and what it may do, nothing that says who it is. Every other key is left
+# out, not redacted; D9's rules still apply to what is kept.
+ACCOUNT_KEYS = (
+    "user_status",
+    "user_type",
+    "login_type",
+    "register_type",
+    "register_source",
+    "uploadsize_status",
+)
 
 
 def _plain(value: Any) -> Any:
@@ -107,15 +123,7 @@ def _account(runtime: AnycubicRuntime) -> dict[str, Any] | None:
     return {
         "region": account.region.value,
         "auth_mode": int(client.auth_mode) if client is not None else None,
-        # The account's "id" is its user id: shown under a redacted key.
-        "account": (
-            {
-                ("user_id" if key == "id" else key): value
-                for key, value in _plain(account.account.raw).items()
-            }
-            if account.account
-            else None
-        ),
+        "account": _account_record(account.account.raw) if account.account else None,
         "last_poll_ok": account.last_poll_ok,
         "mqtt": {
             "mode": mqtt.mode,
@@ -128,6 +136,11 @@ def _account(runtime: AnycubicRuntime) -> dict[str, Any] | None:
         },
         "cloud_files": _plain(account.cloud_files),
     }
+
+
+def _account_record(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """The allow-listed keys of the account record that it has (D50)."""
+    return {key: _plain(raw[key]) for key in ACCOUNT_KEYS if key in raw}
 
 
 def _ledger(data: Mapping[str, Any]) -> dict[str, Any]:
