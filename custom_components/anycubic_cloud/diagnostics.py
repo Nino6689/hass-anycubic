@@ -35,6 +35,19 @@ USER_TO_REDACT = {
     "create_day_time",
     "last_login_time",
 }
+# The account record carries about 50 fields, most of them personal (sex,
+# sign-up and login times, coins, message counts) and none of them useful for
+# debugging. Only these are kept; everything else, including any field the
+# cloud adds later, is left out of the download.
+USER_INFO_KEPT = (
+    "user_status",
+    "user_type",
+    "login_type",
+    "register_type",
+    "register_source",
+    "uploadsize_status",
+)
+USER_INFO_ENVELOPE_KEPT = ("code", "msg")
 PRINTER_TO_REDACT = {
     "machine_mac",
     # The cloud record's printer serial, hex-encoded (#33).
@@ -113,6 +126,19 @@ class TaggedRedacter:
 def _looks_like_jwt(value: str) -> bool:
     parts = value.split(".")
     return len(parts) == 3 and value.startswith("eyJ") and all(parts)
+
+
+def trim_user_info(user_info: Any) -> Any:
+    """The account response with only the fields worth debugging."""
+    if not isinstance(user_info, dict):
+        return user_info
+    trimmed: dict[str, Any] = {key: user_info[key] for key in USER_INFO_ENVELOPE_KEPT if key in user_info}
+    account = user_info.get("data")
+    if isinstance(account, dict):
+        trimmed["data"] = {key: account[key] for key in USER_INFO_KEPT if key in account}
+    elif "data" in user_info:
+        trimmed["data"] = None if account is None else REDACTED
+    return trimmed
 
 
 def redact_secrets(data: Any) -> Any:
@@ -332,7 +358,7 @@ async def async_get_config_entry_diagnostics(
         "endpoints": _build_endpoints(coordinator, entry),
         "user_info": tRedacter.redact_data(
             async_redact_data(
-                parse_all_json_data(user_info),
+                trim_user_info(parse_all_json_data(user_info)),
                 USER_TO_REDACT,
             ),
             TO_TAGGED_REDACT

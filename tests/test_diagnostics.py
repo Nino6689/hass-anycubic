@@ -20,6 +20,7 @@ from custom_components.anycubic_cloud.diagnostics import (
     json_dict_or_value,
     parse_all_json_data,
     redact_secrets,
+    trim_user_info,
 )
 
 SECRET = "super-secret-value"
@@ -334,3 +335,111 @@ class TestTheFilamentEstimateIsInTheDownload:
         assert block["slots"] == {}
         assert block["job_feeding_mm"] == {}
         assert block["jobs_charged"] == 0
+
+
+# An account record shaped like a real one, with values distinctive enough to search for.
+FULL_ACCOUNT = {
+    "id": 999,
+    "user_id": 999,
+    "user_type": 2,
+    "sex": 1,
+    "birthday": "1971-02-03",
+    "last_login_time": 1797875011,
+    "score": 4242,
+    "coin": 5151,
+    "balance": "61.61",
+    "create_time": 1751135425,
+    "create_day_time": 1751126400,
+    "user_status": 1,
+    "user_nickname": "nickname-zz",
+    "user_email": "nino@example.com",
+    "last_login_ip": "198.51.100.7",
+    "message_key": "message-key-zz",
+    "mobile": "+447700900123",
+    "avatar": "https://avatar.example/zz.png",
+    "country": "country-zz",
+    "city": "city-zz",
+    "login_type": 0,
+    "task_count": 7373,
+    "register_type": 3,
+    "register_source": 1,
+    "casdoor_user_token": JWT,
+    "last_print_time": 1791722423,
+    "uploadsize_status": {"used": "25.24MB", "total": "2GB", "used_bytes": 26470815, "total_bytes": 2147483648},
+    "country_type": "country",
+    "new_message": 8282,
+    "total": {"post_count": 0, "like": 0, "favorite": 0},
+    "ip_country": "ip-country-zz",
+}
+KEPT = {
+    "user_status": 1,
+    "user_type": 2,
+    "login_type": 0,
+    "register_type": 3,
+    "register_source": 1,
+    "uploadsize_status": {"used": "25.24MB", "total": "2GB", "used_bytes": 26470815, "total_bytes": 2147483648},
+}
+
+
+class TestTheAccountIsTrimmed:
+    """Only the account fields worth debugging reach a download."""
+
+    async def _download(self, hass: HomeAssistant, entry, mock_api, account) -> dict:
+        api, printer = mock_api
+        api.get_user_info = AsyncMock(return_value={"code": 1, "msg": "ok", "data": account})
+        api.list_my_printers = AsyncMock(return_value={"data": [{"id": PRINTER_ID}]})
+        api.list_all_projects = AsyncMock(return_value={"data": []})
+        api.printer_info_for_id = AsyncMock(return_value=printer)
+        await _setup(hass, entry)
+        api.printer_info_for_id = AsyncMock(return_value={"data": {"id": PRINTER_ID}})
+        return await async_get_config_entry_diagnostics(hass, entry)
+
+    async def test_a_full_record_keeps_six_fields(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
+        result = await self._download(hass, mock_entry, mock_api, dict(FULL_ACCOUNT))
+
+        assert result["user_info"] == {"code": 1, "msg": "ok", "data": KEPT}
+        dumped = json.dumps(result)
+        for key in set(FULL_ACCOUNT) - set(KEPT) - {"id", "user_id", "total"}:
+            assert f'"{key}"' not in dumped, key
+        for value in (
+            "1971-02-03",
+            "1797875011",
+            "4242",
+            "5151",
+            "61.61",
+            "1751135425",
+            "nickname-zz",
+            "nino@example.com",
+            "198.51.100.7",
+            "message-key-zz",
+            "+447700900123",
+            "avatar.example",
+            "country-zz",
+            "city-zz",
+            "7373",
+            "8282",
+            "ip-country-zz",
+            JWT,
+        ):
+            assert value not in dumped, value
+
+    async def test_a_field_the_cloud_adds_later_is_left_out(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
+        result = await self._download(hass, mock_entry, mock_api, {"user_status": 1, "real_name": "Real Name Zz"})
+
+        assert result["user_info"]["data"] == {"user_status": 1}
+        assert "real_name" not in json.dumps(result)
+        assert "Real Name Zz" not in json.dumps(result)
+
+    @pytest.mark.parametrize(
+        ("user_info", "expected"),
+        [
+            ({"code": 1, "data": {"user_type": 2, "sex": 1}}, {"code": 1, "data": {"user_type": 2}}),
+            ({"code": 1, "data": {}}, {"code": 1, "data": {}}),
+            ({"code": 0, "msg": "fail", "data": None}, {"code": 0, "msg": "fail", "data": None}),
+            ({"code": 1, "t": 1797875011}, {"code": 1}),
+            ({"code": 1, "data": "unexpected text"}, {"code": 1, "data": "**REDACTED**"}),
+            (None, None),
+        ],
+    )
+    def test_trim_user_info(self, user_info, expected) -> None:
+        assert trim_user_info(user_info) == expected
