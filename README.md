@@ -123,9 +123,9 @@ December 2024 and the author
 
 > ### 🚚 Still on upstream v0.2.2? It is broken.
 >
-> [Home Assistant's analytics](https://analytics.home-assistant.io/) show **around 45% of
-> Anycubic Cloud installs still on 0.2.2** (125 of 278 reporting, September 2026, down from
-> 80% in August), and that version **cannot start on current Home Assistant**: it fails at setup with
+> [Home Assistant's analytics](https://analytics.home-assistant.io/) show **around 9% of
+> Anycubic Cloud installs still on 0.2.2** (58 of 616 reporting, December 2026, down from
+> 45% in September and 80% in August), and that version **cannot start on current Home Assistant**: it fails at setup with
 > `HTTP 500 "Server got itself in trouble"` — a `paho-mqtt 1.6.1` dependency against the 2.x
 > that Core now ships. Upstream is no longer updated, so it will never prompt you to update.
 > The fix is a two-minute swap, and **nothing you built on it is lost** — see
@@ -192,7 +192,7 @@ for real. Until then I'd rather be upfront about the gap than imply coverage I d
 
 Know your way around HACS? Here's the speed run:
 
-[![Open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Nino6689&repository=hass-anycubic_cloud&category=integration)
+[![Open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Nino6689&repository=hass-anycubic&category=integration)
 
 1. Click the button above (or search HACS for **Anycubic**) → **Download**
 2. Restart Home Assistant
@@ -287,7 +287,7 @@ Something misbehaving rather than merely untested?
 
 This integration is in the **HACS default catalog**, so no custom repository is needed:
 
-[![Open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Nino6689&repository=hass-anycubic_cloud&category=integration)
+[![Open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Nino6689&repository=hass-anycubic&category=integration)
 
 1. Click the button above, or open **HACS** and search for **Anycubic**
 2. **Download**
@@ -849,7 +849,8 @@ on the printer itself.
 | **📷 Camera — snapshots and recording** | ✗ | **✓** |
 | **🤖 AI / foreign-object detection state** | ✗ | **✓** |
 | Capability map in diagnostics | ✗ | **✓** |
-| **📁 File library** — browse, upload, print from cloud | **✓** | ✗ |
+| **📁 Printer's own files** — list internal storage and USB, print a stored file | **✓** | **✓** |
+| **📁 Cloud file library** — browse, upload, print from the cloud | **✓** | ✗ |
 | **Job preview image** | **✓** | ✗ |
 | **Lifetime totals** — filament used, print count | **✓** | ✗ |
 | Multiple printers on one account | **✓** | One entry per printer |
@@ -884,14 +885,17 @@ What stays unavailable, and why:
 Everything the printer itself knows, you get.
 
 > [!NOTE]
-> Other models in the Kobra 3 / S1 family speak the same protocol but have not been tried —
-> [a report either way](https://github.com/Nino6689/hass-anycubic/issues/new/choose) is genuinely
-> useful.
+> Owners have also run LAN Mode on a **Kobra 4** ([#37](https://github.com/Nino6689/hass-anycubic/discussions/37)),
+> a **Kobra X** ([#19](https://github.com/Nino6689/hass-anycubic/discussions/19)) and a Kobra S1 with an ACE 2 Pro
+> ([#53](https://github.com/Nino6689/hass-anycubic/discussions/53)). Other models in the Kobra 3 / S1 family speak
+> the same protocol but haven't been tried, so
+> [a report either way](https://github.com/Nino6689/hass-anycubic/discussions) is genuinely useful.
 
-**Want local only, with no Anycubic account at all?** That's a different shape of thing, and
-[chrisfore/anycubic_ha_local](https://github.com/chrisfore/anycubic_ha_local) does it properly —
-it's local-first by design, needs no cloud login, and documented the handshake this feature is built
-on. Worth a look if the cloud side is of no interest to you.
+**Want local only, with no Anycubic account at all?** Pick **Directly on my network (LAN Mode)** when you
+add the integration: it needs LAN Mode on the printer and nothing else, no account and no token.
+[chrisfore/anycubic_ha_local](https://github.com/chrisfore/anycubic_ha_local) is a local-first
+alternative, and documented the handshake this feature is built on. Use one or the other for a
+printer: it serves one LAN client at a time.
 
 ---
 
@@ -912,8 +916,8 @@ All names below are prefixed with your printer, e.g. `sensor.anycubic_kobra_s1_j
 |---|---|
 | **Job** | `job_name`, `job_state`, `job_progress`, `job_current_layer`, `job_total_layers`, `job_time_elapsed`, `job_time_remaining`, `job_eta`, `job_filament_used`, `job_z_thickness`, `job_speed_mode` |
 | **Status** | `current_status`, `printer_online`, `is_busy`, `is_available`, `job_in_progress`, `job_complete`, `job_failed`, `job_paused`, `mqtt_connection_active` |
-| **Temperatures** | `nozzle_temperature`, `hotbed_temperature`, `target_nozzle_temperature`, `target_hotbed_temperature` |
-| **Speeds & fans** | `print_speed`, `fan_speed`, `auxiliary_fan_speed`, `job_speed_mode` — all the printer's own readings, reported while it prints, so they read unavailable on an idle machine. `job_speed_mode` shows the mode's **name** where the cloud has published one and its **number** otherwise; either way the number is on the entity as `print_speed_mode_code` |
+| **Temperatures** | `nozzle_temperature`, `hotbed_temperature`, `target_nozzle_temperature`, `target_hotbed_temperature`, and `chamber_temperature` on a printer with a chamber sensor (a Kobra S1 Max has one, a Kobra S1 doesn't) |
+| **Speeds & fans** | `print_speed`, `fan_speed`, `auxiliary_fan_speed`, `chamber_fan_level` (installs from before 2.9.9 keep the id `ace_box_fan_level`), `job_speed_mode` — all the printer's own readings, reported while it prints, so they read unavailable on an idle machine. `job_speed_mode` shows the mode's **name** where the cloud has published one and its **number** otherwise; either way the number is on the entity as `print_speed_mode_code` |
 | **Lifetime** | `total_material_used` (kg), `total_print_time`, `total_print_count` |
 | **Controls** | `printer_light` — unavailable until the printer has reported a light, which it only does over MQTT — plus `pause_print`, `resume_print`, `cancel_print`, `manual_mqtt_connection_enabled`, `refresh_mqtt_connection` |
 | **Files** | `file_list_local`, `file_list_usb_disk`, `file_list_cloud` — each reports a **file count**, with the listing in its attributes — and their request buttons |
@@ -933,7 +937,7 @@ All names below are prefixed with your printer, e.g. `sensor.anycubic_kobra_s1_j
 |---|---|
 | **Slots** | `ace_slot_1` – `ace_slot_4`, `ace_loaded_slot` (a second ACE adds `ace_slot_5` – `ace_slot_8`) |
 | **Filament left** | `ace_slot_N_filament_remaining`, `ace_slot_N_filament_remaining_percent`, `ace_slot_N_filament_used`, `ace_slot_N_spool_weight`, `ace_slot_N_reset_spool` — see [Filament remaining](#filament-remaining-estimated) |
-| **Unit** | `ace_current_temperature`, `ace_box_fan_level`, `ace_spools`, `ace_run_out_refill`, `refresh_ace_spools`, `ace_firmware` update |
+| **Unit** | `ace_current_temperature`, `ace_humidity` (on a unit with a humidity sensor), `ace_spools`, `ace_run_out_refill`, `refresh_ace_spools`, `ace_firmware` update |
 | **Drying** | `drying_active`, `drying_target_temperature`, `drying_remaining_time`, `drying_total_duration`, `drying_stop` |
 
 </details>
@@ -952,7 +956,7 @@ Not everything is in the tables above, because not every printer grows them.
 
 **Only with a second ACE**, created when the printer reports two units attached. They mirror the
 first unit with a `secondary` prefix: `sensor.*_secondary_ace_spools`,
-`sensor.*_secondary_ace_current_temperature`, the three secondary drying sensors,
+`sensor.*_secondary_ace_current_temperature`, `sensor.*_secondary_ace_humidity`, the three secondary drying sensors,
 `button.*_secondary_drying_stop`, `switch.*_secondary_ace_run_out_refill` and
 `update.*_secondary_ace_firmware`.
 
@@ -1262,7 +1266,7 @@ published API — they were worked out by watching what the slicer actually send
 | `number.*_set_fan_speed` | Part cooling fan |
 | `number.*_set_auxiliary_fan_speed` | Auxiliary fan |
 | `number.*_set_box_fan_level` | Enclosure fan |
-| `select.*_print_speed_mode` | Quiet / Standard / Sport — **read from your printer**, not hardcoded |
+| `select.*_print_speed_mode` | Quiet / Standard / Sport — **read from your printer**. Over LAN, a printer that sends no list gets Silent / Standard / Sport (modes 1–3) |
 
 Preheating works with no job running, exactly as One-Click Preheat does in the slicer.
 Print speed is the exception: the printer only accepts it mid-job, and the slicer greys
@@ -1382,7 +1386,8 @@ the unit — the equivalent of the sync button in Anycubic Slicer Next.
 ### Unit telemetry
 
 `ace_spools` carries a `box_info` attribute with the unit's humidity, feed status, temperature,
-model and auto-feed state.
+model and auto-feed state. A unit that reports a real humidity reading also gets its own
+`ace_humidity` sensor.
 
 > ℹ️ On a Kobra S1's ACE Pro, `humidity` and per-slot `consumables_percent` both report `0`, so
 > that hardware most likely doesn't have those sensors. They're exposed in case another unit
@@ -1661,6 +1666,10 @@ runs ahead of the release build.
 
 *Either way you need blank **NTAG213** stickers — a few pence each online.*
 
+**Companion integration:** [hass-respool](https://github.com/Nino6689/hass-respool) keeps one list
+of every spool in Home Assistant, fed by this integration's ACE slots, so a reel keeps its history
+when it moves between slots or printers.
+
 ### Why it helps this integration
 
 [Filament remaining](#filament-remaining-estimated) identifies a reel by colour, material and SKU, so
@@ -1902,11 +1911,11 @@ ones:
 | Entity | Why | What to do |
 | --- | --- | --- |
 | `light.*_printer_light` | Nothing in your Anycubic account says a printer has a light; only the printer does, over MQTT. Until it has ever said so, offering a switch would be a promise I can't keep | Make sure the printer is **on** and MQTT is connected, then give it a few minutes. Still unavailable? That's worth [an issue](https://github.com/Nino6689/hass-anycubic/issues) — attach diagnostics |
-| `sensor.*_fan_speed_pct`, `_aux_fan_speed_pct`, `_ace_box_fan_level` | The printer volunteers these while it prints. The cloud protocol has a *set* for fan speed and no *get*, so an idle printer can't be asked | Expected when idle. **Unavailable during a print is a bug** — please report it |
+| `sensor.*_fan_speed_pct`, `_aux_fan_speed_pct`, `_chamber_fan_level` (or `_ace_box_fan_level`) | The printer volunteers these while it prints. The cloud protocol has a *set* for fan speed and no *get*, so an idle printer can't be asked | Expected when idle. **Unavailable during a print is a bug** — please report it |
 | `sensor.*_file_list_local` / `_usb_disk` / `_cloud` | Not fetched automatically — over the cloud that's a constant round trip for something most people never open | Press the matching **Request File List** button; the sensor fills in a second or two later |
 | `sensor.*_job_cost`, `_last_job_cost` | No price to work from | Set `number.*_ace_slot_N_spool_price_per_kg` — see [what your prints cost](#-what-your-prints-cost) |
 | `camera.*_camera` | That's the printer's own stream, which only exists over a local connection | On a cloud connection use `camera.*_cloud_camera`. The card sorts this out by itself |
-| `select.*_print_speed_mode` | The list of modes a printer offers is published by the **cloud**, and a printer in LAN Mode has no cloud. Without names there is nothing to put in the dropdown | Read the mode from `sensor.*_job_speed_mode` and change it with the `anycubic_cloud.change_print_speed_mode` action, which takes the number |
+| `select.*_print_speed_mode` | The printer only accepts a change while a job is running, so it's unavailable when idle. Over LAN, a job with no list from the printer offers Silent / Standard / Sport (since 2.9.5) | Expected when idle. To set a mode by number, use the `anycubic_cloud.change_print_speed_mode` action |
 
 **Disabled is not unavailable.** Home Assistant greys both, similarly. A lot of entities here ship
 **disabled by default** — the ACE slot filament sensors, spool prices and weights, the feed
@@ -2061,16 +2070,17 @@ see [testing scope](#hardware-and-testing-scope).
 
 | Item | Status |
 |---|---|
+| 3.0: the integration rebuilt as code this project fully owns | **In beta.** Keeps entities, settings and filament history; see the banner at the top and [vote in #62](https://github.com/Nino6689/hass-anycubic/issues/62) |
 | ~~Camera / print stream~~ ([#4](https://github.com/WaresWichall/hass-anycubic_cloud/issues/4)) | **Done, over the local connection.** The printer names its own stream endpoint and serves HTTP-FLV once `video/startCapture` is sent |
 | ✅ Camera over the **cloud** | **Done, in v2.0.0.** It is [Agora](https://www.agora.io) WebRTC, end-to-end encrypted and joined with per-session keys, and the frames never touch MQTT — which is why it looked impossible. The client was reconstructed from the slicer's own traffic and ships as `agora/` with **no new dependencies**: Home Assistant brokers the signalling and your browser is the WebRTC peer, so no video passes through HA. See [watching the printer](#-watching-the-printer) |
-| 🔒 Second ACE unit ([#66](https://github.com/WaresWichall/hass-anycubic_cloud/issues/66)) | Entities and a second device are wired up, and a bug that made the second unit vanish whenever a report named only one box is fixed. Still needs someone with two units to confirm |
+| ~~Second ACE unit~~ ([#66](https://github.com/WaresWichall/hass-anycubic_cloud/issues/66)) | **Done and confirmed by an owner**: a Kobra 4 with two ACE 2 Pro units ([#51](https://github.com/Nino6689/hass-anycubic/issues/51)) shows slots 5–8, and filament from the second unit is charged to its own reels |
 | ~~LAN / local mode~~ ([#47](https://github.com/WaresWichall/hass-anycubic_cloud/issues/47)) | **Done and proved on hardware** — see [local connection](#5-optional-talk-to-the-printer-directly). Handshake, local broker, ACE data and camera all confirmed on a Kobra S1 running 2.7.2.7 |
 | 🔒 Resin printers ([#10](https://github.com/WaresWichall/hass-anycubic_cloud/issues/10)) | Photon support is minimal; needs a resin machine |
 | Translations ([#30](https://github.com/WaresWichall/hass-anycubic_cloud/issues/30)) | **German, French, Dutch, Simplified Chinese and Spanish**, all complete. Machine-drafted and not checked by native speakers, so corrections are very welcome, and so are other languages. See [Translating](#translating) |
 | Units for ACE dry-status sensors | They ship with no unit; needs confirming against real dryer runs first, to avoid breaking existing history |
 | ACE `edit_status` meaning | Settled across several spools: `0` = read from an RFID tag, `1` = entered by hand, `2` = slot empty. A tag written by [ReSpool](#-respool--the-app-for-writing-spool-tags) reports `0`, identically to Anycubic's own. Exception: the Kobra X reports tag-read slots as `1` with no SKU ([#50](https://github.com/Nino6689/hass-anycubic/issues/50)). Still exposed raw; could drive a "how much to trust this" indicator |
 | ~~`aiSettings` message type~~ | **Done, and now writable.** Order `1243` sets it, so AI failure detection is a switch rather than a read-only sensor. The other fields — sensitivity, notice type, count — are preserved exactly as the printer already has them |
-| Chamber temperature | Confirmed again over the local connection: a Kobra S1 omits the fields entirely rather than sending zero, so it genuinely has no chamber sensor. Parsed and kept when a printer does send it; still no entity until a machine is found that populates it |
+| ~~Chamber temperature~~ | **Done, in 2.9.9.** A Kobra S1 Max reports a real reading ([#44](https://github.com/Nino6689/hass-anycubic/issues/44)), so `chamber_temperature` is created on a printer's first real reading. A Kobra S1 has no chamber sensor and gets no entity |
 | SAN-less broker certificate | Works today via OpenSSL's CN fallback; will need attention if that's removed |
 
 ---
