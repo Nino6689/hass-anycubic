@@ -37,10 +37,12 @@ from anycubic_lan import (
 from .const import (
     ACE_MODEL_DEFAULT,
     ACE_MODEL_NAMES,
+    CAMERA_LIGHT_TYPE,
     CAMERA_PORT,
     DEFAULT_SPEED_MODES,
     FUNCTION_ID_MULTI_COLOR_BOX,
     FUNCTION_NAMES,
+    HEAD_LIGHT_TYPE,
     MODEL_ID_KOBRA_X,
     SLOTS_PER_BOX,
 )
@@ -997,11 +999,24 @@ class Printer:
 
     @property
     def light_on(self) -> bool | None:
-        light_type = self.light_type
+        return self.light_on_of(self.light_type)
+
+    def light_on_of(self, light_type: int | None) -> bool | None:
+        """One light type's own report; unknown until it reports (§3.13)."""
         for light in self.state.lights:
             if light.type == light_type:
                 return light.on
         return None
+
+    @property
+    def has_camera_light(self) -> bool:
+        """Types 1 and 3 both known, reported now or remembered (D49 as
+        amended): the Kobra X. Not a Kobra S1's 2 and 3."""
+        return {HEAD_LIGHT_TYPE, CAMERA_LIGHT_TYPE} <= self.light_types
+
+    @property
+    def camera_light_on(self) -> bool | None:
+        return self.light_on_of(CAMERA_LIGHT_TYPE)
 
     # -- AI detection (BEHAVIOUR §2.15) --------------------------------------
 

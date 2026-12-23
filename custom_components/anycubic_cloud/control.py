@@ -365,8 +365,12 @@ async def async_set_fan(coordinator: AnycubicCoordinator, key: str, value: int) 
 # -- light (BEHAVIOUR §2.16) ---------------------------------------------------
 
 
-async def async_set_light(coordinator: AnycubicCoordinator, on: bool) -> None:
-    light_type = _printer(coordinator).light_type
+async def async_set_light(
+    coordinator: AnycubicCoordinator, on: bool, light_type: int | None = None
+) -> None:
+    """Switch one light: ``light_type``, else the printer's lowest (§2.16)."""
+    if light_type is None:
+        light_type = _printer(coordinator).light_type
     if light_type is None:  # pragma: no cover - the entity is unavailable then
         return
     await async_wake(coordinator)

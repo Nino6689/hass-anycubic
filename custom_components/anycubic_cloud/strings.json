@@ -1754,6 +1754,9 @@
     "light": {
       "printer_light": {
         "name": "Printer Light"
+      },
+      "camera_light": {
+        "name": "Camera Light"
       }
     },
     "update": {

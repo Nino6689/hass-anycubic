@@ -1754,6 +1754,9 @@
     "light": {
       "printer_light": {
         "name": "打印机灯光"
+      },
+      "camera_light": {
+        "name": "摄像头灯光"
       }
     },
     "update": {

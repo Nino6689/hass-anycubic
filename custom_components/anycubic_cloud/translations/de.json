@@ -1754,6 +1754,9 @@
     "light": {
       "printer_light": {
         "name": "Druckerbeleuchtung"
+      },
+      "camera_light": {
+        "name": "Kamerabeleuchtung"
       }
     },
     "update": {
