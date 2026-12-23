@@ -180,6 +180,7 @@ ATTR_LIGHT_TYPES = "light_types"
 # type 3 (its camera light, the one an owner can see), #63. On a printer
 # whose only light is type 3 (Photon P1 Max) that is the printer light.
 CAMERA_LIGHT_TYPE = 3
+HEAD_LIGHT_TYPE = 1
 
 # Filament-remaining estimate
 ATTR_FEEDING_SLOT = "feeding_slot"

@@ -7,8 +7,9 @@ entity switched the head light and the camera light could not be reached.
 
 The printer light keeps the lowest type, so nothing an owner has set up on
 it changes. The camera light is a second entity, created only on a printer
-that has reported a type 3 light beside a lower one: on a Photon P1 Max,
-type 3 is the only light, and it is the printer light.
+that has reported types 1 and 3: on a Photon P1 Max, type 3 is the only
+light, and it is the printer light; a Kobra S1 names type 3 beside type 2
+but does not act on it, so it gets no camera light either.
 """
 
 from __future__ import annotations
@@ -153,6 +154,12 @@ class TestAKobraX:
         assert coordinator._remembered_light_types(PRINTER_ID) == [1, 3]
         assert hass.states.get(CAMERA_LIGHT) is not None
 
+    async def test_three_lights_including_1_and_3_get_a_camera_light(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
+        await _setup_with(hass, mock_entry, _query((3, 1), (2, 0), (1, 0)))
+
+        assert hass.states.get(CAMERA_LIGHT).state == "on"
+        assert hass.states.get(PRINTER_LIGHT).state == "off"
+
     async def test_it_survives_a_reload_as_unknown_until_the_printer_speaks(
         self, hass: HomeAssistant, mock_entry, fresh_printer_each_fetch
     ) -> None:
@@ -185,6 +192,34 @@ class TestPrintersWithOneLight:
             await hass.services.async_call("light", "turn_off", {"entity_id": PRINTER_LIGHT}, blocking=True)
 
         assert set_light.await_args.kwargs["light_type"] is None
+
+    async def test_a_kobra_s1_naming_type_3_beside_type_2_gets_no_camera_light(
+        self, hass: HomeAssistant, mock_entry, mock_api
+    ) -> None:
+        """A real Kobra S1's light query names 3 and 2, and it answers no order for 3."""
+        coordinator = await _setup_with(hass, mock_entry, _query((3, 0), (2, 1)))
+
+        assert hass.states.get(PRINTER_LIGHT).state == "on"
+        assert hass.states.get(CAMERA_LIGHT) is None
+
+        with patch.object(coordinator, "set_printer_light", AsyncMock()) as set_light:
+            await hass.services.async_call("light", "turn_off", {"entity_id": PRINTER_LIGHT}, blocking=True)
+
+        assert set_light.await_args.kwargs["light_type"] is None
+        assert coordinator.get_printer_for_id(PRINTER_ID).light_types[0] == 2
+
+    async def test_a_kobra_s1_remembering_2_and_3_gets_no_camera_light(
+        self, hass: HomeAssistant, mock_entry, mock_api
+    ) -> None:
+        """The store a real Kobra S1 install holds."""
+        await _setup(hass, mock_entry)
+        coordinator = mock_entry.runtime_data
+        coordinator._capabilities = {"printers": {str(PRINTER_ID): {ATTR_LIGHT_TYPES: [2, 3]}}}
+
+        await coordinator._async_force_data_refresh()
+        await hass.async_block_till_done()
+
+        assert hass.states.get(CAMERA_LIGHT) is None
 
     async def test_no_light_reported_means_no_camera_light(self, hass: HomeAssistant, mock_entry, mock_api) -> None:
         await _setup(hass, mock_entry)

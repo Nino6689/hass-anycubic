@@ -105,6 +105,7 @@ from .const import (
     DOMAIN,
     ENTITY_ID_DRYING_START_PRESET_,
     FAILED_UPDATE_DELAY,
+    HEAD_LIGHT_TYPE,
     HOME_POLL_SECONDS,
     HOME_SEQUENCE_TIMEOUT,
     LOGGER,
@@ -2526,14 +2527,15 @@ class AnycubicCloudDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def printer_has_camera_light(self, printer: AnycubicPrinter) -> bool:
         """Whether this printer has a camera light beside its printer light.
 
-        Type 3 beside a lower type, live or remembered: a Kobra X reports 1
-        and 3 (#63). A printer whose only light is type 3 has that as its
-        printer light, and no second one.
+        Types 1 and 3, live or remembered: a Kobra X reports 1 (the head
+        light) and 3 (the camera light) (#63). A Kobra S1 names 3 beside 2 but
+        does not act on type 3, and a printer whose only light is type 3 has
+        that as its printer light: neither gets a second one.
         """
         types = set(printer.light_types) | set(
             self._remembered_light_types(int(printer.id))
         )
-        return CAMERA_LIGHT_TYPE in types and min(types) < CAMERA_LIGHT_TYPE
+        return CAMERA_LIGHT_TYPE in types and HEAD_LIGHT_TYPE in types
 
     async def _async_remember_capabilities(self) -> None:
         """Record anything a printer has newly volunteered about itself."""
